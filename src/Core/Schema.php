@@ -8,13 +8,10 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-use Reach\Alerts\WpdbAlertContactRepository;
-use Reach\Alerts\WpdbAlertReplyRepository;
-use Reach\Alerts\WpdbAlertRepository;
 use Reach\CallAttempts\WpdbCallAttemptRepository;
 use Reach\CallRequests\WpdbCallRequestRepository;
-use Reach\Devices\WpdbDeviceRepository;
 use Reach\Logger\HasLogger;
+use WP_Role;
 use wpdb;
 
 /**
@@ -29,13 +26,11 @@ use wpdb;
  * new versions.
  *
  * So a release that adds a table shipped a plugin whose code expected a
- * table that was never created. That is not hypothetical — the Hand
- * tables went out that way, and the failure was ugly: enrolment appeared
- * to succeed and returned a device token, because `$wpdb->insert()`
- * reports a missing table by returning false rather than raising, and
- * nothing checked. The handset then 401'd on its very next request and
- * bounced its responder back to the sign-in screen, with an empty device
- * list on the admin side and nothing anywhere saying why.
+ * table that was never created. That is not hypothetical — the tables
+ * for Hand, the handset app Reach used to serve, went out that way, and
+ * the failure was ugly: `$wpdb->insert()` reports a missing table by
+ * returning false rather than raising, nothing checked, and the app
+ * failed with nothing anywhere saying why.
  *
  * The fix is the ordinary WordPress one: keep a schema version in an
  * option, compare it on load, and run dbDelta when it has moved.
@@ -53,6 +48,10 @@ final class Schema
     /**
      * Schema version. Bump on any change to a CREATE TABLE above.
      *
+     * 10 — removed Hand. Its server side moved to Sentinel's Monitor
+     *     module, which copied none of Reach's data, so the five Hand
+     *     tables are dropped, its two settings cleared and its two
+     *     capabilities taken back. See {@see removeHand()}.
      * 9 — added alerts.sender_email, so an alert raised from a handset
      *     records the responder behind it and a reply has somewhere to
      *     go, and the alert_replies table those replies are kept in.
@@ -86,11 +85,40 @@ final class Schema
      *     one handset rather than to a responder or to everyone.
      * 2 — added the Hand tables: devices, alerts, alert acknowledgements
      *     and alert contacts.
+     *
+     * 2 to 9 describe tables that no longer exist; they are kept because
+     * they are what an older site's stored version means.
      * 1 — everything before schema versioning existed.
      */
-    public const VERSION = 9;
+    public const VERSION = 10;
 
     public const OPTION = 'reach_schema_version';
+
+    /**
+     * The tables Hand kept, without the site prefix. Written out rather
+     * than taken from the repositories that created them: those went with
+     * Hand, and this list has to outlive them.
+     */
+    public const HAND_TABLES = [
+        'reach_alert_replies',
+        'reach_alert_contacts',
+        'reach_alert_acks',
+        'reach_alerts',
+        'reach_devices',
+    ];
+
+    /** The capabilities Hand's admin screens were gated on. */
+    public const HAND_CAPABILITIES = ['reach_send_alerts', 'reach_manage_devices'];
+
+    /**
+     * Hand's keys in the settings option rows: the Firebase service
+     * account in the encrypted row, the iOS critical-alerts switch in the
+     * public one.
+     */
+    private const HAND_SETTINGS = [
+        Settings::OPTION_SECRETS => 'fcm_service_account',
+        Settings::OPTION_PUBLIC  => 'apns_critical',
+    ];
 
     protected static function logChannel(): string
     {
@@ -125,6 +153,7 @@ final class Schema
         }
 
         self::install($wpdb);
+        self::migrate($wpdb, $installed);
 
         update_option(self::OPTION, self::VERSION, true);
 
@@ -142,10 +171,85 @@ final class Schema
      * next page load would run every dbDelta again — harmless, since they
      * are idempotent, but a pointless round of queries on the one request
      * that has certainly just done them.
+     *
+     * It still runs the one-off steps for the versions it skips: a site
+     * reactivated after it was deactivated across an upgrade must not be
+     * recorded as current with Hand's data still in it.
      */
-    public static function markInstalled(): void
+    public static function markInstalled(wpdb $wpdb): void
     {
+        self::migrate($wpdb, (int) get_option(self::OPTION, 0));
         update_option(self::OPTION, self::VERSION, true);
+    }
+
+    /**
+     * The one-off steps a version needs beyond the installers' dbDelta,
+     * run once on the way from $from to {@see VERSION}.
+     */
+    private static function migrate(wpdb $wpdb, int $from): void
+    {
+        // A fresh install has nothing of Hand's to remove.
+        if ($from > 0 && $from < 10) {
+            self::removeHand($wpdb);
+        }
+    }
+
+    /**
+     * Take out everything Hand left behind: its tables, its settings and
+     * its capabilities.
+     *
+     * Deliberately destructive. The tables hold personal data — which
+     * handset belongs to whom, callers' contact details carried on alerts —
+     * that nothing reads any more, and Sentinel's Monitor module, which
+     * replaced Hand, started from empty tables of its own.
+     *
+     * Each part is idempotent, so a run interrupted halfway is finished
+     * by the next one.
+     */
+    public static function removeHand(wpdb $wpdb): void
+    {
+        foreach (self::HAND_TABLES as $table) {
+            // The name is a constant above plus the site prefix; there is
+            // nothing to bind, and a table name cannot be a placeholder.
+            $wpdb->query('DROP TABLE IF EXISTS `' . $wpdb->prefix . $table . '`');
+        }
+
+        foreach (self::HAND_SETTINGS as $option => $key) {
+            $all = get_option($option, []);
+            if (is_array($all) && array_key_exists($key, $all)) {
+                unset($all[$key]);
+                update_option($option, $all, false);
+            }
+        }
+
+        foreach (self::roles() as $role) {
+            foreach (self::HAND_CAPABILITIES as $capability) {
+                if ($role->has_cap($capability)) {
+                    $role->remove_cap($capability);
+                }
+            }
+        }
+
+        self::logInfo('Removed Hand: tables dropped, settings cleared, capabilities taken back');
+    }
+
+    /**
+     * Every role on the site. Hand granted its capabilities to
+     * administrators only, but a role editor could have handed them on.
+     *
+     * @return list<WP_Role>
+     */
+    private static function roles(): array
+    {
+        if (function_exists('wp_roles')) {
+            return array_values(array_filter(
+                wp_roles()->role_objects,
+                static fn($role) => $role instanceof WP_Role,
+            ));
+        }
+
+        $admin = get_role('administrator');
+        return $admin instanceof WP_Role ? [$admin] : [];
     }
 
     /**
@@ -159,9 +263,5 @@ final class Schema
         // Password credentials are not here: the table is Unity's, and
         // Unity installs it on its own version change. See
         // Unity\Auth\WpdbPasswordCredentialRepository.
-        WpdbDeviceRepository::install($wpdb);
-        WpdbAlertRepository::install($wpdb);
-        WpdbAlertContactRepository::install($wpdb);
-        WpdbAlertReplyRepository::install($wpdb);
     }
 }

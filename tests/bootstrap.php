@@ -30,16 +30,6 @@ declare(strict_types=1);
 use BleedingDeacons\WpMocks\Bootstrap;
 use BleedingDeacons\WpMocks\WpState;
 
-// Pest's launcher does not define PHPUNIT_COMPOSER_INSTALL, which
-// vendor/bin/phpunit does and PHPUnit's separate-process template reads to
-// load Composer in the child. Without it the child has no autoloader at all,
-// and every #[RunInSeparateProcess] test dies before it starts — which is
-// what SecureTransportTest's REACH_ALLOW_INSECURE_TRANSPORT case needs, since
-// a defined constant cannot be undone.
-if (!defined('PHPUNIT_COMPOSER_INSTALL')) {
-    define('PHPUNIT_COMPOSER_INSTALL', dirname(__DIR__) . '/vendor/autoload.php');
-}
-
 $autoloader = dirname(__DIR__) . '/vendor/autoload.php';
 if (is_file($autoloader)) {
     require_once $autoloader;
@@ -172,16 +162,11 @@ spl_autoload_register(static function (string $class) use ($scrutinySrc): void {
     }
 });
 
-// WP_List_Table, likewise a wp-admin/includes class rather than loaded core,
-// so no shared stub group covers it either. The Hand devices screen renders
-// two list tables for real inside an output buffer, so its subclasses need a
-// parent to extend. Loaded after Bootstrap::load() for the reason at the top
-// of this file: Patchwork has to come first.
-require_once __DIR__ . '/stubs/class-wp-list-table.php';
-
-// WP_Role, likewise. get_role() in the shared stubs answers with a plain
-// stdClass, which is enough to read a role's name and not enough to grant a
-// capability to one; Reach\Core\Capabilities does the latter.
+// WP_Role, which no shared stub group covers. get_role() in the shared stubs
+// answers with a plain stdClass, which is enough to read a role's name and
+// not enough to take a capability away from one; Reach\Core\Schema does the
+// latter when it removes Hand. Loaded after Bootstrap::load() for the reason
+// at the top of this file: Patchwork has to come first.
 require_once __DIR__ . '/stubs/class-wp-role.php';
 
 // wpdb, for the repository tests: Reach\Tests\Fixtures\WpdbStub records the

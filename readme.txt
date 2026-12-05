@@ -3,8 +3,8 @@ Contributors: thebleedingdeacons
 Requires at least: 6.1
 Tested up to: 7.1.1
 Requires PHP: 8.4
-Stable tag: 3.2.1
-Build date: 2026/11/24 23:41:09
+Stable tag: 1.100.1
+Build date: 2026/12/05 18:22:03
 License: MIT (Modified)
 
 Public-facing front end for finding 12th-step members. Email-verified sign-in via Google, Microsoft, or Apple, plus a mobile-first finder UI. Requires Unity and Scrutiny.
@@ -17,10 +17,18 @@ Every member surfaced is audit-logged through Scrutiny with the requesting visit
 
 == Upgrade Notice ==
 
+= 1.100.1 =
+Removes Hand's server side, which moved to Sentinel's Monitor module, and on upgrade drops the five Hand tables with everything in them. The version number goes down from 3.2.1 on purpose.
+
 = 2.0.0 =
 Breaking: the push payload sent to Android handsets is now encrypted in full. A handset running a Hand build older than 1.6.3 cannot read it and will ignore pushed alerts, falling back to the poll. Update the handsets.
 
 == Changelog ==
+
+= 1.100.1 =
+* **Removed: Hand's server side.** Hand became Monitor, served by Sentinel's Monitor module, in October 2026, and nothing has used Reach's copy since. Gone: `reach_send_alert()` and the `reach/send_alert` action, the `reach/alert_dispatched` action, the `reach/v1/auth/device/*`, `reach/v1/alerts`, `reach/v1/members` and `reach/v1/committees` routes, the Hand devices and Send message admin screens, and the Hand push section of Settings. Use `sentinel_monitor_send_alert()` instead.
+* **Data removed on upgrade (schema 10).** Drops the `reach_devices`, `reach_alerts`, `reach_alert_acks`, `reach_alert_contacts` and `reach_alert_replies` tables, clears the Firebase service account and the iOS critical-alerts switch, takes the `reach_send_alerts` and `reach_manage_devices` capabilities back from every role, and unschedules the `reach_purge_alerts` sweep. Sentinel copied none of this data. It cannot be undone.
+* **Renumbered from 3.2.1 to 1.100.1.** Every earlier release and tag was removed; never re-tag a version that existed before.
 
 = 2.0.0 =
 * **Breaking (push wire format).** The whole FCM data payload sent to an Android handset is now sealed to that handset's key and travels as a single `ciphertext` field. Previously only the title, body and reference were encrypted, while the alert id, kind, source, priority, channel, sound and the raising plugin's extras travelled in the clear. Requires Hand 1.6.3 or later; an older handset ignores the push and collects the alert by polling instead.

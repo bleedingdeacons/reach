@@ -81,8 +81,7 @@ final class CallRequestController
      * Per-session cap on call requests.
      *
      * This was the one authenticated write in Reach with no throttle.
-     * AlertController::raise() is capped by SEND_MAX/SEND_WINDOW and
-     * getNearest() by SEARCH_MAX; create() had no equivalent, and it sends
+     * getNearest() is capped by SEARCH_MAX; create() had no equivalent, and it sends
      * an email to the intergroup for every call. One signed-in responder —
      * or one client stuck in a retry loop, which is the likelier of the two
      * — could flood the configured mailbox and burn the site's SMTP quota.

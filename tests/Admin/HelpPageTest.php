@@ -54,7 +54,7 @@ it('registers a help submenu under the reach menu', function () {
 });
 
 /**
- * The guide documents responder and handset administration, which is
+ * The guide documents responder administration, which is
  * exactly what somebody with the personal-data capability but without
  * manage_options is here to do — so Help must not inherit Settings'
  * stricter gate.

@@ -6,13 +6,10 @@ namespace Reach\Tests;
 
 use BleedingDeacons\WpMocks\WpState;
 use Reach\Core\RateLimiter;
-use Reach\Auth\DeviceCodeStore;
-use Reach\Auth\DeviceRedirectValidator;
 use Guardian\ProviderRegistry;
 use Guardian\Providers\OAuthProvider;
 use Reach\Auth\StateStore;
 use Guardian\VerifiedIdentity;
-use Reach\Devices\ResponderGate;
 use Reach\Rest\OAuthController;
 use Scrutiny\Testing\Doubles\SpyAuditLogger;
 use Reach\Session\CurrentSession;
@@ -112,11 +109,6 @@ beforeEach(function () {
             new StateStore(),
             new SessionCookie(),
             $repository,
-            // Device-flow collaborators; unused on the browser paths
-            // these gate tests drive. See OAuthControllerTest::controller().
-            new DeviceCodeStore(),
-            new DeviceRedirectValidator(),
-            new ResponderGate($repository),
             // Session-lifecycle collaborators. CurrentSession is what
             // sign-out revokes through, and the CSRF token is what a
             // cookie-authenticated write must present. Built over the

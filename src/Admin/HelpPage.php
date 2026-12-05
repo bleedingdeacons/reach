@@ -25,8 +25,8 @@ use Scrutiny\Privacy\PersonalDataPolicy;
  * The same one the parent menu uses, so anybody who can see the Reach
  * menu at all can read its guide. Deliberately *not* the stricter
  * manage_options that {@see SettingsPage} carries: the guide covers
- * responder and handset administration, which is precisely the work
- * someone without full administrator rights is doing here.
+ * responder administration, which is precisely the work someone without
+ * full administrator rights is doing here.
  */
 final class HelpPage
 {

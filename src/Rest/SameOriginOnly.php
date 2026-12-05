@@ -32,8 +32,8 @@ use WP_REST_Request;
  * same-origin by design, so the check costs nothing that is actually used.
  *
  * <b>Why an absent Origin is allowed.</b> Browsers omit the header on
- * ordinary same-origin GETs, and non-browser callers (curl, the Hand and
- * Link handsets, monitoring) send no Origin either. Refusing on absence
+ * ordinary same-origin GETs, and non-browser callers (curl, native apps,
+ * monitoring) send no Origin either. Refusing on absence
  * would break all of them while stopping nothing: the attack requires a
  * browser, and a browser attaching a cross-origin credential always sends
  * the header. Absence is therefore not the case to defend against.
