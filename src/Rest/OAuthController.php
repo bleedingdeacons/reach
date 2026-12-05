@@ -14,11 +14,8 @@ use Guardian\Providers\AppleProvider;
 use Guardian\VerifiedIdentity;
 use Reach\Auth\AnonymisedEmailDetector;
 use Reach\Auth\AppleAccountLink;
-use Reach\Auth\DeviceCodeStore;
-use Reach\Auth\DeviceRedirectValidator;
 use Reach\Auth\OutreachEligibility;
 use Reach\Auth\StateStore;
-use Reach\Devices\ResponderGate;
 use Reach\Session\CurrentSession;
 use Reach\Session\Session;
 use Reach\Session\SessionCookie;
@@ -76,8 +73,8 @@ final class OAuthController
      * Per-IP cap across the whole unauthenticated OAuth surface.
      *
      * This controller was the only unauthenticated one in Reach taking no
-     * RateLimiter at all — DeviceAuthController, PasswordAuthController,
-     * NearestMembersController and AlertController all do. Two things were
+     * RateLimiter at all — PasswordAuthController and
+     * NearestMembersController both do. Two things were
      * unbounded as a result. /oauth/start and /oauth/apple/start each write a
      * StateStore transient with a 10-minute TTL that only a daily cron sweeps,
      * so wp_options grew without limit in between; and /oauth/apple ran a JWT
@@ -98,9 +95,6 @@ final class OAuthController
         private readonly StateStore $stateStore,
         private readonly SessionCookie $sessionCookie,
         private readonly MemberRepository $members,
-        private readonly DeviceCodeStore $deviceCodes,
-        private readonly DeviceRedirectValidator $deviceRedirects,
-        private readonly ResponderGate $responderGate,
         private readonly CurrentSession $currentSession,
         private readonly SessionRevocationList $revocations,
         private readonly SessionCsrf $csrf,
@@ -234,18 +228,9 @@ final class OAuthController
             return new WP_Error('reach_unknown_provider', 'Unknown provider.', ['status' => 400]);
         }
 
-        // Set when the flow was begun by the Hand app rather than by a
-        // browser. It was validated against the allow-list at /start and
-        // has been out of reach of the request ever since, so it can be
-        // trusted here. Every refusal below routes back to the app when
-        // it is set: a friendly page rendered inside an in-app browser
-        // tab is a dead end the app never hears about, so it would hang
-        // on the sign-in sheet until the responder gave up.
-        $deviceRedirect = $stored['device_redirect'];
-
         $identity = $provider->handleCallback($code, $stored['nonce'], $this->callbackUrl(), $stored['code_verifier']);
         if ($identity === null) {
-            return $this->denyFor($deviceRedirect, 'signin_failed');
+            return $this->denyRedirect('signin_failed');
         }
 
         $returnTo = $stored['return_to'] !== '' ? $stored['return_to'] : $this->homePageUrl();
@@ -257,66 +242,17 @@ final class OAuthController
         // AnonymisedEmailDetector is the single source of truth on
         // what counts as anonymised.
         if (AnonymisedEmailDetector::isAnonymised($identity->email)) {
-            return $this->denyFor($deviceRedirect, 'email_required');
+            return $this->denyRedirect('email_required');
         }
 
         if (($denied = $this->assertMemberAllowed($identity)) !== null) {
-            return $this->denyFor($deviceRedirect, $this->errorSlug($denied));
-        }
-
-        if ($deviceRedirect !== null) {
-            return $this->completeDeviceSignIn($identity, $deviceRedirect);
+            return $this->denyRedirect($this->errorSlug($denied));
         }
 
         $this->issueSessionFor($identity);
         // return_to is the only redirect target that could be influenced
         // by a tampered link, so clamp it to this site here.
         return $this->redirect($this->safeInternalUrl($returnTo));
-    }
-
-    /**
-     * Finish a sign-in that the Hand app started.
-     *
-     * No session cookie is minted: a native app is not a browser and has
-     * no use for one. Instead the proven identity becomes a single-use
-     * exchange code, which the app trades for a device token over TLS.
-     * The code — not the token — is what travels back through the
-     * browser; see {@see \Reach\Auth\DeviceCodeStore} for why.
-     *
-     * The gate applied here is Hand's, which is stricter than the one
-     * {@see assertMemberAllowed()} has already run: the website admits
-     * 12th-steppers, the helpline handset admits only certified
-     * telephone responders. A 12th-stepper therefore gets this far and
-     * is turned away at this last step, with the same `not_eligible`
-     * slug the app renders for every refusal.
-     */
-    private function completeDeviceSignIn(VerifiedIdentity $identity, string $deviceRedirect): WP_REST_Response
-    {
-        if ($this->responderGate->authorisedMember($identity->email) === null) {
-            return $this->denyFor($deviceRedirect, 'not_eligible');
-        }
-
-        $code = $this->deviceCodes->issue($identity);
-
-        return $this->redirect(
-            $this->deviceRedirects->withParams($deviceRedirect, ['code' => $code]),
-        );
-    }
-
-    /**
-     * Refuse a sign-in, routing the refusal wherever the flow came from:
-     * back into the app when this was a device flow, otherwise to the
-     * styled notice on the sign-in page.
-     */
-    private function denyFor(?string $deviceRedirect, string $slug): WP_REST_Response
-    {
-        if ($deviceRedirect === null) {
-            return $this->denyRedirect($slug);
-        }
-
-        return $this->redirect(
-            $this->deviceRedirects->withParams($deviceRedirect, ['error' => $slug]),
-        );
     }
 
     public function apple(WP_REST_Request $request): WP_REST_Response|WP_Error

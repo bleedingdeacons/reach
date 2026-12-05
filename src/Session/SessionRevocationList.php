@@ -34,11 +34,10 @@ use function update_option;
  * alternative and takes every WordPress admin session down with it.
  *
  * <b>Why options and not transients.</b> The other short-lived stores in
- * this plugin — {@see \Reach\Auth\StateStore},
- * {@see \Reach\Auth\DeviceCodeStore} — are transients, and this began as
- * one for the same stated reason: the data is inherently short-lived and
- * WordPress already expires it. That reasoning does not carry over,
- * because those two fail *closed* and this fails *open*. Losing a
+ * this plugin, such as {@see \Reach\Auth\StateStore}, are transients,
+ * and this began as one for the same stated reason: the data is
+ * inherently short-lived and WordPress already expires it. That reasoning
+ * does not carry over, because those fail *closed* and this fails *open*. Losing a
  * stashed OAuth state means a sign-in is refused; losing a revocation
  * entry means a signed-out session is accepted again. WordPress is
  * explicit that a transient's expiry is a maximum and not a guarantee —
@@ -63,8 +62,7 @@ use function update_option;
  * sweeps, which wastes a row rather than restoring access. Correctness
  * lives in the per-id options; only tidiness lives in the index.
  *
- * Ids are stored hashed, for the reason {@see \Reach\Auth\DeviceCodeStore}
- * gives: option names and contents are not secret — they appear in a
+ * Ids are stored hashed because option names and contents are not secret — they appear in a
  * database dump and in any admin tool that lists options — and a live
  * session id sitting in one would be a credential in the clear.
  */

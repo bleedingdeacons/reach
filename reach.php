@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Reach
  * Description: Public-facing front end for finding 12th-step members. Email-verified sign-in via Google, Microsoft, Apple, or Facebook, plus a mobile-first finder UI for locating the nearest available 12th-step members. Requires Unity and Scrutiny.
- * Version: 3.2.1
+ * Version: 1.100.1
  * Requires at least: 6.1
  * Requires PHP: 8.4
  * Requires Plugins: unity, scrutiny
@@ -77,57 +77,6 @@ spl_autoload_register(function ($class) {
 function reach(): \Psr\Container\ContainerInterface
 {
     return \Reach\Plugin::getContainer();
-}
-
-/**
- * Raise an alert on the telephone-responder rota's Hand handsets.
- *
- * This is Reach's public alerting API — the supported way for another
- * plugin to make a duty phone ring:
- *
- *     $id = reach_send_alert([
- *         'kind'      => 'shift_uncovered',
- *         'source'    => 'trusted',
- *         'title'     => 'Helpline shift uncovered',
- *         'body'      => 'Tonight 22:00-08:00 has nobody signed up.',
- *         'reference' => 'SHIFT-2026-08-15-N',
- *         'priority'  => 'urgent',
- *     ]);
- *
- * Only `kind` and `title` are required. Omit `target_email` to alert
- * every certified telephone responder, which is usually what is wanted.
- * See {@see \Reach\Alerts\AlertApi} for the full argument list.
- *
- * <b>Never put personal data in an alert.</b> The text passes through
- * Google's push infrastructure and onto a lock screen. Send a reference
- * and let the responder look up the details through a private channel.
- *
- * Guarded so a calling plugin can use `function_exists('reach_send_alert')`
- * to degrade gracefully when Reach is not installed.
- *
- * @param array<string, mixed> $alert
- * @return int|\WP_Error The stored alert's id, or why it was refused.
- */
-if (!function_exists('reach_send_alert')) {
-    function reach_send_alert(array $alert): int|\WP_Error
-    {
-        try {
-            return \Reach\Plugin::getContainer()
-                ->get(\Reach\Alerts\AlertApi::class)
-                ->send($alert);
-        } catch (\Throwable $e) {
-            // Reach not initialised yet, or its container could not build
-            // the API. A caller reaching for this before 'reach/loaded'
-            // gets a WP_Error rather than a fatal — an alert that could
-            // not be raised must never take the calling plugin down with
-            // it.
-            return new \WP_Error(
-                'reach_unavailable',
-                'Reach is not ready to accept alerts: ' . $e->getMessage(),
-                ['status' => 503],
-            );
-        }
-    }
 }
 
 // Initialize after Unity is loaded.
@@ -208,12 +157,7 @@ register_activation_hook(__FILE__, function () {
     // never fires this hook at all.
     global $wpdb;
     \Reach\Core\Schema::install($wpdb);
-    \Reach\Core\Schema::markInstalled();
-
-    // Reach's own capabilities. Plugin::init() does this on every load
-    // too, for updates over an active plugin; doing it here as well means
-    // a fresh activation has them before the first screen renders.
-    \Reach\Core\Capabilities::ensureAssigned();
+    \Reach\Core\Schema::markInstalled($wpdb);
 
     // Requests are now durable history, so there is no retention purge to
     // schedule. Clear any purge event left by an earlier version.
@@ -237,11 +181,7 @@ register_deactivation_hook(__FILE__, function () {
     // Stop the retention purge from firing once Reach is inactive.
     wp_clear_scheduled_hook(\Reach\Plugin::PURGE_CRON_HOOK);
 
-    // Likewise the alert sweep. Enrolled handsets are deliberately left
-    // alone: deactivating a plugin is routinely how a site is upgraded,
-    // and revoking every responder's device — forcing the whole rota to
-    // re-enrol — is far too destructive an answer to a few seconds of
-    // downtime. Nothing authenticates while Reach is inactive anyway,
-    // because none of its routes are registered.
+    // Likewise the alert sweep Hand used, should an earlier version have
+    // left it scheduled.
     wp_clear_scheduled_hook(\Reach\Plugin::ALERT_PURGE_CRON_HOOK);
 });

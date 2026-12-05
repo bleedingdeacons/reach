@@ -5,20 +5,18 @@
  *
  * The shared stubs answer get_role() with a plain stdClass, which is
  * enough for code that only reads a role's name. It is not enough for
- * {@see \Reach\Core\Capabilities::ensureAssigned()}, which asks a role
- * what it has and grants what it lacks, and which type-checks the object
- * it is handed — the real get_role() returns WP_Role or null, and
- * accepting anything object-shaped instead would be a weaker guard in
- * production for the sake of a test.
+ * {@see \Reach\Core\Schema::removeHand()}, which asks a role what it has
+ * and takes back Hand's capabilities, and which type-checks the object it
+ * is handed — the real get_role() returns WP_Role or null, and accepting
+ * anything object-shaped instead would be a weaker guard in production for
+ * the sake of a test.
  *
- * So the class exists here and the tests hand back a real instance. Same
- * reasoning as the WP_List_Table stand-in beside it: a wp-admin- or
- * roles-layer class the shared package does not cover, kept local until
- * a second plugin needs it.
+ * So the class exists here and the tests hand back a real instance: a
+ * roles-layer class the shared package does not cover, kept local until a
+ * second plugin needs it.
  *
- * `capabilities` is public and the two methods are the whole surface
- * used; a test can seed the array to model a role that already has a
- * capability, and read it back to see what was granted.
+ * `capabilities` is public; a test can seed the array to model a role
+ * that has a capability, and read it back to see what was removed.
  */
 
 declare(strict_types=1);

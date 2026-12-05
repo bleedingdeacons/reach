@@ -6,13 +6,10 @@ namespace Reach\Tests;
 
 use BleedingDeacons\WpMocks\WpState;
 use Reach\Core\RateLimiter;
-use Reach\Auth\DeviceCodeStore;
-use Reach\Auth\DeviceRedirectValidator;
 use Guardian\Providers\OAuthProvider;
 use Guardian\ProviderRegistry;
 use Reach\Auth\StateStore;
 use Guardian\VerifiedIdentity;
-use Reach\Devices\ResponderGate;
 use Guardian\AppleSignIn;
 use Reach\Auth\AppleAccountLink;
 use Reach\Rest\OAuthController;
@@ -77,14 +74,6 @@ beforeEach(function () {
             $this->state,
             new SessionCookie(),
             $repository,
-            // The device-flow collaborators. These tests exercise the
-            // browser paths, where no device redirect is ever stashed,
-            // so the three are present to satisfy the constructor and
-            // are never reached. DeviceAuthControllerTest covers the
-            // branch that does use them.
-            new DeviceCodeStore(),
-            new DeviceRedirectValidator(),
-            new ResponderGate($repository),
             // Session-lifecycle collaborators. CurrentSession is what
             // sign-out revokes through, and the CSRF token is what a
             // cookie-authenticated write must present. Built over the
@@ -111,9 +100,6 @@ beforeEach(function () {
             $this->state,
             new SessionCookie(),
             $members,
-            new DeviceCodeStore(),
-            new DeviceRedirectValidator(),
-            new ResponderGate($members),
             new CurrentSession(new SessionCookie(), $members, $revocations),
             $revocations,
             new SessionCsrf(),

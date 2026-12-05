@@ -34,8 +34,8 @@ function requestFrom(string $origin): WP_REST_Request
 }
 
 test('a request with no origin is allowed', function () {
-    // Browsers omit Origin on ordinary same-origin GETs, and curl, the
-    // handsets and monitoring send none either. Refusing on absence
+    // Browsers omit Origin on ordinary same-origin GETs, and curl, native
+    // apps and monitoring send none either. Refusing on absence
     // would break all of them and stop nothing: the attack needs a
     // browser, and a browser sending a cross-origin credentialed
     // request always sets the header.

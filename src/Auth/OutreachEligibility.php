@@ -39,9 +39,9 @@ use Unity\Members\Interfaces\Member;
  * builds them, to no benefit. Resolving an email to a member stays the
  * caller's business; deciding whether that member may sign in does not.
  *
- * Not to be confused with {@see \Reach\Devices\ResponderGate}, which is
- * the Hand app's gate and is stricter: the website admits 12th-steppers,
- * the helpline handset does not.
+ * Sentinel's Monitor module keeps a deliberate copy of this rule
+ * (Sentinel\Monitor\Auth\OutreachEligibility); a change here wants the
+ * same change there.
  */
 final class OutreachEligibility
 {

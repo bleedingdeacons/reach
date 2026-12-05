@@ -16,16 +16,12 @@ use Reach\Session\SessionCookie;
 use ReflectionClass;
 use RuntimeException;
 use Scrutiny\Audit\Interfaces\AuditLogger;
-use Unity\Committees\Interfaces\CommitteeRepository;
-use Unity\Groups\Interfaces\GroupRepository;
 use Unity\Auth\Interfaces\PasswordCredentialRepository;
 use Unity\Members\Interfaces\MemberRepository;
 use Unity\Members\Interfaces\MemberViewFactory;
 use WP_REST_Request;
 use WP_REST_Response;
 use Reach\Tests\Fixtures\MemberStub;
-use Unity\Testing\Doubles\InMemoryCommitteeRepository;
-use Unity\Testing\Doubles\InMemoryGroupRepository;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use Unity\Testing\Doubles\InMemoryPasswordCredentialRepository;
 use Unity\Testing\Doubles\FakeContainer;
@@ -50,12 +46,6 @@ function container(?MemberRepository $members = null): FakeContainer
 {
     return new FakeContainer([
         MemberRepository::class    => $members ?? new InMemoryMemberRepository([]),
-        CommitteeRepository::class => new InMemoryCommitteeRepository(),
-        // Reach reads home groups to label the member picker Hand
-        // shows — see DirectoryController. Unity registers this, so
-        // the double has to as well or the wiring test fails on a
-        // dependency the real container always has.
-        GroupRepository::class     => new InMemoryGroupRepository([]),
         // The password store moved to Unity, which registers it into
         // this same container in production. The double has to stand
         // in for that here, exactly as it does for the repositories

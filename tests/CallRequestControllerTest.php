@@ -141,8 +141,7 @@ test('create returns401 when session expired between checks', function () {
 // --- throttle -------------------------------------------------------
 test('create is throttled per session', function () {
     // This was the one authenticated write in Reach with no throttle.
-    // AlertController::raise() is capped and getNearest() is capped;
-    // create() was not, and it mails the intergroup for every call, so
+    // getNearest() is capped; create() was not, and it mails the intergroup for every call, so
     // one signed-in responder — or one client in a retry loop — could
     // flood the mailbox and burn the site's SMTP quota.
     ($this->seedSession)('responder@example.com');

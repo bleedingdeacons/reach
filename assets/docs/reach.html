@@ -198,10 +198,6 @@
         }
         .badge-on      { background: var(--success-bg); color: var(--success); }
         .badge-off     { background: #F3F4F6; color: #6B7280; }
-        .badge-live    { background: var(--success-bg); color: var(--success); }
-        .badge-revoked { background: var(--danger-bg);  color: var(--danger); }
-        .badge-push    { background: var(--info-bg);    color: var(--info); }
-        .badge-poll    { background: var(--amber-bg);   color: var(--amber-dark); }
 
         /* ── Screen mockup ── */
         .screen-mock {
@@ -315,27 +311,6 @@
             background: var(--success-bg); border-color: var(--success); color: var(--success);
         }
 
-        /* ── Phone mockup (the Hand app) ── */
-        .phone-mock {
-            width: 240px; border: 1px solid var(--border); border-radius: 22px;
-            background: #1d2327; padding: 10px; margin: 0 0 24px;
-            box-shadow: var(--shadow-md);
-        }
-        .phone-mock .phone-screen {
-            background: #fff; border-radius: 14px; padding: 14px 12px; min-height: 180px;
-            font-size: 12px; line-height: 1.5;
-        }
-        .phone-mock .phone-title { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
-        .phone-mock .phone-row {
-            border: 1px solid var(--border); border-radius: 8px;
-            padding: 7px 9px; margin-bottom: 8px; color: var(--text-secondary);
-        }
-        .phone-mock .phone-row.urgent { border-left: 4px solid var(--danger); }
-        .phone-mock .phone-btn {
-            display: block; text-align: center; background: var(--accent); color: #fff;
-            border-radius: 6px; padding: 6px 0; font-weight: 600; font-size: 12px; margin-top: 10px;
-        }
-
         /* ── Overlay ── */
         .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 80; }
 
@@ -373,7 +348,7 @@
     <a href="#" class="logo">
         Reach <span>Guide</span>
     </a>
-    <span class="version">v3.2.1 · Reach &amp; the Hand app</span>
+    <span class="version">v1.100.1 · Reach</span>
 </header>
 
 <div class="overlay" onclick="toggleNav()"></div>
@@ -395,17 +370,6 @@
         <a href="#responder-standdown" class="nav-link">Standing a Responder Down</a>
     </div>
     <div class="nav-section">
-        <div class="nav-section-title">Hand Devices</div>
-        <a href="#hand-about" class="nav-link">What Hand Is</a>
-        <a href="#hand-before" class="nav-link">Before You Enrol</a>
-        <a href="#hand-push" class="nav-link">Setting Up Push Notifications</a>
-        <a href="#hand-enrol" class="nav-link">Enrolling a Handset</a>
-        <a href="#hand-list" class="nav-link">The Hand Devices List</a>
-        <a href="#hand-test" class="nav-link">Sending a Test Alert</a>
-        <a href="#hand-revoke" class="nav-link">Revoking a Handset</a>
-        <a href="#hand-alerts" class="nav-link">Alerts &amp; Acknowledgements</a>
-    </div>
-    <div class="nav-section">
         <div class="nav-section-title">Reference</div>
         <a href="#other-screens" class="nav-link">The Other Reach Screens</a>
         <a href="#settings" class="nav-link">Settings Reference</a>
@@ -420,8 +384,8 @@
     <section id="overview">
         <h1>Reach</h1>
         <p class="subtitle">
-            A step-by-step guide to running Reach — setting up the telephone responders who use it,
-            enrolling the Hand handsets that receive alerts, and keeping both working.
+            A step-by-step guide to running Reach — setting up the telephone responders and 12th steppers
+            who use it, and keeping it working.
         </p>
 
         <div class="card">
@@ -429,17 +393,17 @@
             <p>Reach is the <strong>public-facing front end</strong> of the intergroup's member data. Someone
             who needs a 12th-step call signs in with Google, Microsoft, Apple or Facebook — or with an email
             and password — and gets a mobile-friendly list of the nearest members willing to take the call.</p>
-            <p style="margin-bottom:0;">Reach is also the <strong>server side of Hand</strong>, the phone app
-            certified telephone responders carry. Reach enrols the handsets, stores the alerts and pushes them
-            out. Those two jobs are why this guide has two halves:
-            <a href="#roles">managing responders</a> and <a href="#hand-about">setting up devices</a>.</p>
+            <p style="margin-bottom:0;">Reach used to be the server side of <strong>Hand</strong>, the duty
+            handset app. Hand is now <strong>Monitor</strong>, and its handsets, alerts and push settings are under
+            <strong>Sentinel</strong> — see Sentinel's own guide. Reach no longer has anything to do with
+            them.</p>
         </div>
 
         <div class="callout warning">
             <span class="callout-icon">⚠️</span>
             <div><strong>Reach has no member list of its own.</strong> Everybody it knows about comes from the
             shared <strong>member records</strong> (the Unity plugin), and everything it shows is governed by
-            what is ticked there. If someone can't sign in, can't be found, or isn't getting alerts, the answer
+            what is ticked there. If someone can't sign in or can't be found, the answer
             is almost always on their member record — not in Reach.</div>
         </div>
     </section>
@@ -447,7 +411,7 @@
     <!-- ── Concepts ── -->
     <section id="concepts">
         <h2>How the Pieces Fit Together</h2>
-        <p>Five things are involved. You only administer the first three, but it helps to know what each one
+        <p>Four things are involved. You only administer the first two, but it helps to know what each one
         contributes.</p>
 
         <table class="status-table">
@@ -464,14 +428,9 @@
                 <strong>Reach</strong> menu.</td>
             </tr>
             <tr>
-                <td><strong>Hand</strong><br><span style="color:var(--text-secondary);font-size:13px;">(the phone app)</span></td>
-                <td>The duty handset. It receives alerts raised for the rota and rings like a call. Reach enrols
-                and revokes handsets; the app itself is installed on the responder's own phone.</td>
-            </tr>
-            <tr>
                 <td><strong>Trusted</strong><br><span style="color:var(--text-secondary);font-size:13px;">(the rota, optional)</span></td>
                 <td>The weekly shift rota. When it is active, responders can sign up for shifts from inside
-                Reach, and Trusted is what raises "shift uncovered" alerts.</td>
+                Reach.</td>
             </tr>
             <tr>
                 <td><strong>Scrutiny</strong><br><span style="color:var(--text-secondary);font-size:13px;">(the audit log)</span></td>
@@ -481,13 +440,6 @@
             </tbody>
         </table>
 
-        <div class="callout info">
-            <span class="callout-icon">💡</span>
-            <div>Reach and Hand are <strong>not</strong> the same audience. The website admits a 12th stepper
-            <em>or</em> a certified telephone responder. Hand admits certified telephone responders and nobody
-            else. See <a href="#roles">Roles &amp; Who Gets What</a> — this catches people out more than
-            anything else in the plugin.</div>
-        </div>
     </section>
 
     <!-- ── Finding Reach ── -->
@@ -514,7 +466,6 @@
                         <div class="mock-sub-item active">Call attempts</div>
                         <div class="mock-sub-item">Call requests</div>
                         <div class="mock-sub-item">Find a 12th Stepper</div>
-                        <div class="mock-sub-item">Hand devices</div>
                         <div class="mock-sub-item">Settings</div>
                         <div class="mock-sub-item">Help</div>
                     </div>
@@ -524,9 +475,8 @@
                 </div>
                 <div class="mock-content">
                     <div class="mock-title">Reach</div>
-                    <p class="mock-desc">Call attempts opens by default. <strong>Hand devices</strong> is where
-                    handsets are enrolled, tested and revoked; <strong>Settings</strong> holds the push and
-                    sign-in configuration.</p>
+                    <p class="mock-desc">Call attempts opens by default. <strong>Settings</strong> holds the
+                    find-page and sign-in configuration.</p>
                 </div>
             </div>
         </div>
@@ -537,8 +487,7 @@
             <tr><td><strong>Call attempts</strong></td><td>Read-only history of every "Spoke / No answer / Wrong number" a Reach user recorded.</td><td>Personal-data permission</td></tr>
             <tr><td><strong>Call requests</strong></td><td>Callbacks asked for out of hours, waiting to be actioned.</td><td>Personal-data permission</td></tr>
             <tr><td><strong>Find a 12th Stepper</strong></td><td>The same finder the public sees, from inside the admin.</td><td>Personal-data permission</td></tr>
-            <tr><td><strong>Hand devices</strong></td><td>Enrolled handsets, the test-alert and custom-message buttons, and a self-refreshing list of recent alerts. <a href="#hand-list">Covered below.</a></td><td>Personal-data permission to read; see <a href="#hand-permissions">below</a> to send or manage</td></tr>
-            <tr><td><strong>Settings</strong></td><td>Find-page options, Firebase push, and the sign-in providers.</td><td>Site administrator</td></tr>
+            <tr><td><strong>Settings</strong></td><td>Find-page options and the sign-in providers.</td><td>Site administrator</td></tr>
             <tr><td><strong>Help</strong></td><td>This guide.</td><td>Personal-data permission</td></tr>
             </tbody>
         </table>
@@ -563,44 +512,33 @@
 
         <div class="table-scroll">
             <table class="status-table">
-                <thead><tr><th>Setting</th><th>What it means</th><th>Reach website</th><th>Hand app</th></tr></thead>
+                <thead><tr><th>Setting</th><th>What it means</th><th>Reach website</th></tr></thead>
                 <tbody>
                 <tr>
                     <td><strong>Is Twelfth&nbsp;Stepper?</strong></td>
                     <td>Willing to be contacted directly for a 12th-step call. Has an <em>area</em> they cover and
                     the <em>forms of contact</em> they accept.</td>
                     <td>Can sign in, and <em>appears</em> in the finder.</td>
-                    <td><span class="badge badge-off">No</span></td>
                 </tr>
                 <tr>
                     <td><strong>Telephone&nbsp;Responder</strong></td>
                     <td>Takes turns answering the helpline. Only these members can be put on the Trusted rota.</td>
-                    <td>Can sign in.</td>
-                    <td>Only once <strong>Certified</strong>.</td>
+                    <td>Can sign in once <strong>Certified</strong>.</td>
                 </tr>
                 <tr>
                     <td><strong>Responder&nbsp;Certification</strong></td>
                     <td>How far through the certification process a responder has got — see
                     <a href="#certification">below</a>.</td>
-                    <td>Makes no difference.</td>
-                    <td><span class="badge badge-on">Certified</span> and nothing else.</td>
+                    <td>A responder needs <span class="badge badge-on">Certified</span>; makes no difference to a
+                    12th stepper.</td>
                 </tr>
                 </tbody>
             </table>
         </div>
 
-        <div class="callout warning">
-            <span class="callout-icon">⚠️</span>
-            <div><strong>Hand's gate is stricter than the website's, on purpose.</strong> A 12th stepper with no
-            responder role can sign in to Reach and will be refused by Hand. A responder who is
-            <em>Applied</em>, <em>In Training</em> or <em>Pending</em> will also be refused. Someone who has not
-            been cleared to take helpline calls must not be sent a caller's details.</div>
-        </div>
-
-        <p>Reach re-asks this question <strong>on every single request</strong> a handset makes, and again when
-        an alert is about to be delivered — it is not frozen in at enrolment. So a responder whose certification
-        is changed, or who is removed from the member list, stops receiving alerts by themselves, without
-        anybody remembering to go and revoke their handset.</p>
+        <p>Reach re-asks this question <strong>on every request</strong> a signed-in visitor makes — it is not
+        frozen in at sign-in. So somebody whose roles are changed, or who is removed from the member list, loses
+        access at their next request, without anybody remembering to sign them out.</p>
     </section>
 
     <section id="responder-setup">
@@ -616,7 +554,7 @@
 
         <p>Members are not stored in Reach — they live on the shared <strong>member record</strong>, a form
         organised into groups (<strong>About</strong>, <strong>Home</strong>, <strong>Service</strong>,
-        <strong>GDPR Compliance</strong>). The fields that matter to Reach and Hand are in <strong>About</strong>
+        <strong>GDPR Compliance</strong>). The fields that matter to Reach are in <strong>About</strong>
         and <strong>Service</strong>. A <span class="acf-toggle on" style="vertical-align:middle"></span> switch
         is a yes/no toggle, and <span class="acf-req">*</span> marks a required field:</p>
 
@@ -651,8 +589,8 @@
             <li>Go to <strong>Intergroup › Members</strong> and open the member (or <strong>Add New</strong> for
                 somebody who isn't recorded yet).</li>
             <li>In the <strong>About</strong> group, fill in the <strong>Personal Email</strong> and
-                <strong>Mobile Number</strong>. The email is not optional here — it is the identity Reach and Hand
-                sign them in with.</li>
+                <strong>Mobile Number</strong>. The email is not optional here — it is the identity Reach signs them
+                in with.</li>
             <li>In the <strong>Service</strong> group, switch <strong>Telephone Responder</strong> to
                 <span class="badge badge-on">On</span>.</li>
             <li>Set <strong>Responder Certification</strong> to wherever they actually are in the process. It only
@@ -679,11 +617,11 @@
 
     <section id="certification">
         <h2>The Certification Stages</h2>
-        <p>Certification is a single choice on the member record with five values. Only the last one opens the
-        Hand app.</p>
+        <p>Certification is a single choice on the member record with five values. Only the last one lets a
+        telephone responder sign in to Reach. A member who is also a 12th stepper can sign in either way.</p>
 
         <table class="status-table">
-            <thead><tr><th>Stage</th><th>Meaning</th><th>Can use Hand</th></tr></thead>
+            <thead><tr><th>Stage</th><th>Meaning</th><th>Responder can sign in</th></tr></thead>
             <tbody>
             <tr><td><strong>None</strong></td><td>Nothing recorded — either not a responder at all, or not yet started.</td><td><span class="badge badge-off">No</span></td></tr>
             <tr><td><strong>Applied</strong></td><td>Has put their name forward.</td><td><span class="badge badge-off">No</span></td></tr>
@@ -695,10 +633,8 @@
 
         <div class="callout warning">
             <span class="callout-icon">⚠️</span>
-            <div>Moving somebody <em>back</em> from <strong>Certified</strong> takes effect immediately — their
-            handset stops being sent alerts at its very next request. You do not need to revoke it as well,
-            though you may still want to if the phone itself has gone (see
-            <a href="#hand-revoke">Revoking a Handset</a>).</div>
+            <div>Moving somebody <em>back</em> from <strong>Certified</strong> takes effect at their very next
+            request — unless they are also a 12th stepper, they are signed out of Reach.</div>
         </div>
 
         <p>A member who is not flagged as a telephone responder has no certification at all: the field is hidden,
@@ -735,8 +671,7 @@
                 the same thing either way, deliberately — it must not reveal who is and isn't a member.)</li>
             <li>They follow the link to <code>/reach/set-password</code>, choose a password, and are signed in
                 straight away.</li>
-            <li>From then on they can sign in with email and password on <code>/reach/signin</code>, and can use
-                the same credentials in the Hand app.</li>
+            <li>From then on they can sign in with email and password on <code>/reach/signin</code>.</li>
         </ol>
 
         <div class="callout info">
@@ -772,12 +707,6 @@
         isn't. Trusted enforces its own rules — responders only, one person per shift — so a member who has just
         been flagged as a responder can sign up immediately, and one who has been stood down cannot.</p>
 
-        <div class="callout info">
-            <span class="callout-icon">💡</span>
-            <div>Shift sign-up and Hand alerts are different things and have different gates. Sign-up needs the
-            <strong>Telephone Responder</strong> toggle; Hand additionally needs
-            <strong>Certified</strong>.</div>
-        </div>
     </section>
 
     <section id="responder-standdown">
@@ -791,428 +720,22 @@
             <tr>
                 <td>Certification has lapsed, or is under review</td>
                 <td>Change <strong>Responder Certification</strong> away from <em>Certified</em>.</td>
-                <td>Hand stops delivering alerts to them at once. They can still sign in to the Reach website.</td>
+                <td>Unless they are also a 12th stepper, they can no longer sign in to Reach.</td>
             </tr>
             <tr>
                 <td>Taking a break from the helpline</td>
                 <td>Switch <strong>Telephone Responder</strong> off.</td>
-                <td>As above, plus they disappear from the rota's assignment list.</td>
-            </tr>
-            <tr>
-                <td>Lost or replaced phone</td>
-                <td><a href="#hand-revoke">Revoke the handset</a> on <strong>Reach › Hand devices</strong>.</td>
-                <td>That one handset's access is cut immediately; the responder keeps everything else.</td>
+                <td>They disappear from the rota's assignment list. If they are not also a 12th stepper, they can
+                no longer sign in to Reach.</td>
             </tr>
             <tr>
                 <td>Left the fellowship / record deleted</td>
                 <td>Delete the member record as usual.</td>
-                <td>Reach revokes <em>all</em> their handsets and deletes their stored password automatically.</td>
+                <td>Reach deletes their stored password automatically, and they can no longer sign in.</td>
             </tr>
             </tbody>
         </table>
 
-        <div class="callout danger">
-            <span class="callout-icon">🚫</span>
-            <div>If you suspect a handset or token has been compromised more widely, rotating the site's
-            authentication salts invalidates <strong>every</strong> enrolled handset at once and everyone
-            re-enrols. That is a site-administrator job, not something on a Reach screen — but it is the big red
-            switch if you ever need it.</div>
-        </div>
-    </section>
-
-    <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- HAND DEVICES                                                   -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
-
-    <section id="hand-about">
-        <h2>What Hand Is</h2>
-        <p><strong>Hand</strong> is the app a certified telephone responder installs on their own phone. It is
-        the duty handset: when an alert is raised — a shift nobody has covered, a caller waiting — every enrolled
-        handset rings, like a call rather than a polite notification, and whoever picks it up acknowledges it.</p>
-
-        <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;">
-            <div class="phone-mock">
-                <div class="phone-screen">
-                    <div class="phone-title">Hand</div>
-                    <div class="phone-row urgent">
-                        <strong>Helpline shift uncovered</strong><br>
-                        Tonight 22:00–08:00 has nobody signed up.
-                    </div>
-                    <div class="phone-row">
-                        <strong>Callback requested</strong><br>
-                        Reference CR-2026-0148 · <em>Show contact</em>
-                    </div>
-                    <div class="phone-btn">I'll take it</div>
-                </div>
-            </div>
-            <div style="flex:1;min-width:260px;">
-                <p>Reach's side of this is three jobs, all on <strong>Reach › Hand devices</strong> and
-                <strong>Reach › Settings</strong>:</p>
-                <ul>
-                    <li><strong>Enrolling</strong> handsets — actually done by the responder on their phone; you
-                    just make sure they are allowed to.</li>
-                    <li><strong>Proving delivery works</strong> — the test alert button.</li>
-                    <li><strong>Revoking</strong> a handset that has been lost or replaced.</li>
-                </ul>
-                <p style="margin-bottom:0;">Reach itself never raises an alert. Alerts come from other plugins —
-                Trusted, typically — using Reach as the delivery mechanism.</p>
-            </div>
-        </div>
-
-        <div class="callout warning">
-            <span class="callout-icon">⚠️</span>
-            <div><strong>The failure mode of the whole delivery chain is silence.</strong> A misconfigured push
-            credential doesn't produce an error anybody sees — it produces a handset that simply never rings.
-            That is why <a href="#hand-test">Sending a Test Alert</a> is not an optional nicety.</div>
-        </div>
-    </section>
-
-    <section id="hand-before">
-        <h2>Before You Enrol a Handset</h2>
-        <p>Four things need to be true. Checking them first turns most "it isn't working" conversations into
-        non-events.</p>
-
-        <ol class="steps">
-            <li>The responder's member record has <strong>Telephone Responder</strong> on and
-                <strong>Responder Certification</strong> set to <strong>Certified</strong>
-                (see <a href="#responder-setup">Making a Telephone Responder</a>).</li>
-            <li>Their <strong>Personal Email</strong> on that record is the address they will sign in with.</li>
-            <li>They can already sign in to the Reach website on that phone — by provider or by password. If that
-                doesn't work, Hand won't either, and the website tells you why in plain English.</li>
-            <li><strong>Optional but strongly recommended:</strong> Firebase push is configured
-                (<a href="#hand-push">next section</a>). Without it Hand still works, but a phone with the app
-                closed will not ring.</li>
-        </ol>
-    </section>
-
-    <section id="hand-push">
-        <h2>Setting Up Push Notifications</h2>
-
-        <div class="path">
-            <span class="crumb">Reach</span>
-            <span class="sep">›</span>
-            <span class="crumb final">Settings</span>
-            <span class="sep">›</span>
-            <span class="crumb final">Hand push notifications</span>
-        </div>
-
-        <p>Push is optional, and it is worth understanding exactly what it buys you before you decide. Every
-        handset <strong>polls</strong> as well as listening, and every alert is stored before any push is
-        attempted — so alerts are never lost either way. What push adds is <em>immediacy</em>, and the ability to
-        ring a phone whose app is closed.</p>
-
-        <table class="status-table">
-            <thead><tr><th></th><th>Without Firebase</th><th>With Firebase</th></tr></thead>
-            <tbody>
-            <tr><td><strong>App open</strong></td><td>Arrives at the next poll.</td><td>Arrives at once.</td></tr>
-            <tr><td><strong>App closed (phone)</strong></td><td><span class="badge badge-off">Nothing</span> until they open it.</td><td>Rings.</td></tr>
-            <tr><td><strong>Alert lost?</strong></td><td>No — it is stored and collected later.</td><td>No.</td></tr>
-            </tbody>
-        </table>
-
-        <h3>Adding the Firebase service account</h3>
-        <ol class="steps">
-            <li>In the <a href="https://console.firebase.google.com/">Firebase console</a>, open the project the
-                Hand app was built against and go to <strong>Project settings › Service accounts</strong>.</li>
-            <li>Click <strong>Generate new private key</strong>. A JSON file downloads — this is a credential,
-                so treat it like a password.</li>
-            <li>In WordPress, go to <strong>Reach › Settings</strong> and find <strong>Hand push
-                notifications</strong>.</li>
-            <li>Paste the <em>entire</em> JSON file into <strong>Firebase service account</strong> and click
-                <strong>Save Changes</strong>.</li>
-            <li>The <strong>Status</strong> line underneath should now name your Firebase project. Delete the
-                downloaded file from your computer.</li>
-            <li>Go to <strong>Hand devices</strong> and <a href="#hand-test">send a test alert</a>.</li>
-        </ol>
-
-        <div class="callout info">
-            <span class="callout-icon">💡</span>
-            <div>The key is <strong>encrypted at rest and never shown again</strong>. Leaving the box blank when
-            you save leaves the stored key alone — so you can change other settings freely. To remove one
-            entirely, tick <strong>Remove the stored service account</strong>.</div>
-        </div>
-
-        <h3>What each kind of handset can do</h3>
-        <table class="status-table">
-            <thead><tr><th>Handset</th><th>Alert while the app is closed</th></tr></thead>
-            <tbody>
-            <tr><td><strong>Android</strong></td><td>Yes. Hand raises a full-screen, alarm-category notification, so the phone rings like a call.</td></tr>
-            <tr><td><strong>iOS</strong></td><td>Yes, but the sound is capped at about 30 seconds — a closed app runs no code of its own, so the system plays it.</td></tr>
-            <tr><td><strong>Windows / macOS</strong></td><td>No push. Hand runs as a tray app that starts with the machine and polls, so "closed" means not on screen rather than not running.</td></tr>
-            </tbody>
-        </table>
-
-        <h3>iOS critical alerts</h3>
-        <p>The second setting in this section makes urgent alerts sound through the ringer switch and Do Not
-        Disturb — exactly what a duty handset wants.</p>
-
-        <div class="callout danger">
-            <span class="callout-icon">🚫</span>
-            <div><strong>Do not switch this on speculatively.</strong> Apple grants critical alerts only on
-            application, and without that entitlement in the Hand app's provisioning profile Apple
-            <em>rejects</em> the notification rather than quietly downgrading it — silencing the very alerts it
-            was meant to make louder. Left off, urgent alerts still break through a Focus mode.</div>
-        </div>
-    </section>
-
-    <section id="hand-enrol">
-        <h2>Enrolling a Handset</h2>
-        <p><strong>The responder does this, on their own phone.</strong> There is no "add device" button in the
-        admin — nothing you could press would prove the phone in question belongs to them. Your part is the
-        checklist in <a href="#hand-before">Before You Enrol</a>; theirs is below, and it takes about a minute.</p>
-
-        <h3>The usual way — sign in with a provider</h3>
-        <ol class="steps">
-            <li>Install Hand and open it.</li>
-            <li>Tap <strong>Sign in</strong>. The phone's own browser opens on the familiar Reach sign-in page.</li>
-            <li>Sign in with Google, Microsoft, Apple or Facebook as usual.</li>
-            <li>The browser hands them back to Hand, which is now enrolled. It appears on
-                <strong>Reach › Hand devices</strong> within seconds.</li>
-        </ol>
-
-        <h3>The other way — email and password</h3>
-        <p>Hand can also take the email and password directly, with no browser involved. This is what the Windows
-        app uses, and it is the fallback anywhere the browser round-trip fails. The password is the one they set
-        through <code>/reach/reset</code> — see <a href="#responder-signin">How a Responder Signs In</a>.</p>
-
-        <div class="callout info">
-            <span class="callout-icon">💡</span>
-            <div>Both routes end in the same place: a long-lived token stored on that handset, which Reach keeps
-            only as a hash. Signing in on a new phone does not disturb the old one — enrol as many times as
-            needed.</div>
-        </div>
-
-        <h3>How many handsets one responder may have</h3>
-        <p>Five. A phone, a tablet and a desktop is a perfectly normal set, and the cap only exists so a stack of
-        forgotten enrolments doesn't quietly become a stack of places alerts are still going.</p>
-
-        <p>Enrolling a sixth does <strong>not</strong> fail: the <em>least recently seen</em> handset is revoked
-        to make room. Somebody standing there with a brand-new phone should never be locked out by an old one
-        they no longer own.</p>
-    </section>
-
-    <section id="hand-list">
-        <h2>The Hand Devices List</h2>
-
-        <div class="path">
-            <span class="crumb">Reach</span>
-            <span class="sep">›</span>
-            <span class="crumb final">Hand devices</span>
-        </div>
-
-        <p>Every handset that has ever been enrolled, live ones and revoked ones together — the list is a record
-        of what has been enrolled, not only of what is enrolled now.</p>
-
-        <p>Both tables on this page are ordinary WordPress lists: click a column heading to sort by it, click
-        again to reverse it. Every sort covers the whole list, not just the page you are looking at. The handsets
-        list opens with live handsets first and the newest first within each group, and pages fifty at a time.
-        <strong>Responder</strong> sorts by the name shown in that column, so a responder's handsets sit together
-        under their name — where the column falls back to an email address, that address is what it sorts under.</p>
-
-        <div class="screen-mock">
-            <div class="mock-bar">
-                <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-                <div class="url">https://aa-bristol.org/wp-admin/admin.php?page=reach-devices</div>
-            </div>
-            <div class="mock-content">
-                <div class="mock-title">Hand devices</div>
-                <p class="mock-desc"><span class="mock-btn">Send test alert</span> &nbsp; Enrolled handsets — 3 in total.</p>
-                <table class="mock-list">
-                    <thead>
-                        <tr><th>Responder</th><th>Device</th><th>Platform</th><th>Delivery</th><th>Enrolled</th><th>Last seen</th><th>Status</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><a href="#">Sarah T.</a></td><td>Pixel 8</td><td>android</td><td>Push</td>
-                            <td>2026-07-02 19:14</td><td>2026-08-16 08:40</td>
-                            <td style="color:#008a20;">Live</td><td><span class="mock-btn">Revoke</span></td>
-                        </tr>
-                        <tr>
-                            <td><a href="#">Mike R.</a></td><td>Office PC</td><td>windows</td><td>Poll</td>
-                            <td>2026-07-11 10:02</td><td>2026-08-16 08:12</td>
-                            <td style="color:#008a20;">Live</td><td><span class="mock-btn">Revoke</span></td>
-                        </tr>
-                        <tr>
-                            <td><a href="#">Mike R.</a></td><td>Old iPhone</td><td>ios</td><td>Push</td>
-                            <td>2026-03-04 21:37</td><td>2026-06-28 07:55</td>
-                            <td style="color:#b32d2e;">Revoked</td><td></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="table-scroll">
-            <table class="status-table">
-                <thead><tr><th>Column</th><th>What it tells you</th></tr></thead>
-                <tbody>
-                <tr><td class="field-name">Responder</td><td>Who the handset belongs to, by their anonymous name where the member record has one, and by email otherwise. The name links straight to that member record. An email here usually means the record was deleted or the address no longer matches — there is nothing to link to, so it is shown plain. A name shown plain means something different: you don't have permission to edit that member.</td></tr>
-                <tr><td class="field-name">Device</td><td>The name the app reported — a phone model, a machine name. Cosmetic; it exists so you can tell one of somebody's handsets from another.</td></tr>
-                <tr><td class="field-name">Platform</td><td><code>android</code>, <code>ios</code>, <code>windows</code>, <code>macos</code>.</td></tr>
-                <tr><td class="field-name">Delivery</td><td><span class="badge badge-push">Push</span> — this handset has a working push registration and can be rung instantly. <span class="badge badge-poll">Poll</span> — it collects alerts when it checks in. Every Windows and macOS handset is Poll; a phone showing Poll is worth investigating (see <a href="#troubleshooting">Troubleshooting</a>).</td></tr>
-                <tr><td class="field-name">Enrolled</td><td>When it was first signed in.</td></tr>
-                <tr><td class="field-name">Last seen</td><td>The last time it made any request at all. This is the honest "is this handset still alive" signal — a live handset checks in regularly, so a Last seen of weeks ago means the app has been uninstalled, the phone replaced, or notifications turned off at the OS.</td></tr>
-                <tr><td class="field-name">Status</td><td><span class="badge badge-live">Live</span> or <span class="badge badge-revoked">Revoked</span>. Revoked rows stay for the record and can't be un-revoked — the responder simply signs in again.</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="callout info">
-            <span class="callout-icon">💡</span>
-            <div>Nothing on this screen decides who <em>may</em> use Hand — that is entirely the member record.
-            A handset belonging to somebody no longer certified will still be listed as Live, and will still
-            receive nothing.</div>
-        </div>
-    </section>
-
-    <section id="hand-test">
-        <h2>Sending a Test Alert</h2>
-        <p>The <strong>Send test alert</strong> button at the top of <strong>Hand devices</strong> rings every
-        live handset, right now, through the real delivery path. Nothing about it is special-cased — that is the
-        point. If the test arrives, the chain works.</p>
-
-        <p>Send one:</p>
-        <ul>
-            <li>after adding or changing the Firebase service account;</li>
-            <li>after a responder enrols a new handset;</li>
-            <li>before the rota starts relying on alerts — a quiet night is not evidence that alerts work.</li>
-        </ul>
-
-        <div class="callout info">
-            <span class="callout-icon">💡</span>
-            <div>The test alert carries <strong>no personal data</strong>, says who sent it, and expires after
-            five minutes — a test still ringing handsets ten minutes later is just a nuisance. Warn the duty
-            responders first if you're testing at an unsociable hour.</div>
-        </div>
-
-        <p>Afterwards, look at <strong>Recent alerts</strong> further down the same page: the test appears there
-        with <strong>Acknowledged by</strong> filling in as handsets alarm. That is your proof of delivery, not
-        the "Test alert sent" notice, which only means Reach accepted it.</p>
-
-        <p><strong>That table refreshes itself every five seconds</strong>, so you can send a test or a message
-        and watch it land without touching the page — the selection you ticked and anything half-typed
-        in the message box stay where they are. It stops polling while the tab is in the background, and gives
-        up after three failed attempts, so a screen left open overnight goes quiet rather than hammering the
-        site; reload to start it again.</p>
-
-        <p>That table shows the ten most recent alerts and its headings sort too — including
-        <strong>Acknowledged by</strong>, which is the quick way to pull the unanswered ones together after
-        ringing a selection of handsets. It sorts the ten on the screen, not the whole alert history, which is
-        short-lived in any case: alerts are purged an hour after they expire. The responders named there link to
-        their member records, the same way the <strong>Responder</strong> column does, and one person answering
-        from two handsets is named once.</p>
-
-        <div class="callout warning">
-            <span class="callout-icon">⚠️</span>
-            <div>If the notice says the test <em>could not</em> be sent, the alert never left Reach — check the
-            Firebase service account first. If it says it was sent but no handset rings, the break is further
-            down the chain; <a href="#troubleshooting">Troubleshooting</a> walks through it.</div>
-        </div>
-
-        <h3 id="hand-permissions">Who can do what</h3>
-
-        <p>Three separate permissions cover this screen, and administrators get all three automatically, so on an
-        ordinary site you will not notice them. They matter when someone other than an administrator is given
-        access.</p>
-
-        <div class="table-scroll">
-            <table class="status-table">
-                <thead><tr><th>Permission</th><th>What it allows</th></tr></thead>
-                <tbody>
-                <tr><td class="field-name">Personal-data permission<br><code>scrutiny_view_personal_data</code></td><td>Reading the screen. The list names the responder each handset belongs to, so seeing it at all is a personal-data read. Without this the screen is blank.</td></tr>
-                <tr><td class="field-name">Send alerts<br><code>reach_send_alerts</code></td><td>The test alert and the custom message. Without it, the whole <strong>Send to handsets</strong> section and the tick boxes are simply absent — there are no buttons to press.</td></tr>
-                <tr><td class="field-name">Manage handsets<br><code>reach_manage_devices</code></td><td>Revoking and removing. Without it, the <strong>Revoke</strong> and <strong>Remove</strong> buttons are absent and the column they sat in disappears with them.</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <p>They are deliberately separate. Reading the list is not the same as making every phone on the rota ring
-        at three in the morning, and neither is the same as cutting a responder&rsquo;s handset off in the middle
-        of a shift. Someone trusted with one is not automatically trusted with the others.</p>
-
-        <h3>Sending your own message</h3>
-
-        <p>Under the test buttons is a <strong>Custom message</strong> box: a subject, an optional body, and the
-        same two choices of who it goes to. It travels the identical path a real alert does, so it is the way to
-        tell the duty responders something now &mdash; &ldquo;line down until 18:00, calls are being diverted&rdquo;,
-        &ldquo;shift change moved to 19:00&rdquo;. The subject is required, because it is the line that appears on
-        the lock screen. A message lives for an hour, so a handset briefly out of signal still gets it, but one
-        switched on tomorrow is not told about a shift change that has been and gone.</p>
-
-        <div class="callout warning">
-            <span class="callout-icon">⚠️</span>
-            <div><strong>Keep personal data out of it.</strong> What you type goes through Google&rsquo;s servers,
-            onto a lock screen anyone standing near the phone can read, and into the handset&rsquo;s notification
-            history. Reach refuses to store a caller&rsquo;s name and number anywhere else for exactly that
-            reason; this box is the one place you could undo that by hand. Say what happened and give a reference
-            to look it up by &mdash; the caller&rsquo;s details are already in the email.</div>
-        </div>
-
-        <p>You must pick a button &mdash; pressing Enter in the subject box will not send to everyone by default.
-        That is deliberate: a broadcast to the whole rota is not something to arrive at by accident.</p>
-    </section>
-
-    <section id="hand-revoke">
-        <h2>Revoking a Handset</h2>
-        <p>Revoking cuts one handset's access dead, immediately. Use it when a phone is <strong>lost, stolen,
-        replaced, or sold</strong> — cases where the person is fine but that particular device must stop
-        receiving alerts.</p>
-
-        <ol class="steps">
-            <li>Go to <strong>Reach › Hand devices</strong>.</li>
-            <li>Find the row — check the <strong>Responder</strong>, <strong>Device</strong> and
-                <strong>Last seen</strong> columns together, since one person may have several.</li>
-            <li>Click <strong>Revoke</strong> and confirm.</li>
-        </ol>
-
-        <p>The handset stops receiving alerts at once and the responder has to sign in again to use Hand on that
-        device. Their website access, their password and their other handsets are untouched.</p>
-
-        <div class="callout info">
-            <span class="callout-icon">💡</span>
-            <div><strong>This is a belt-and-braces control, not the main one.</strong> Eligibility is re-checked
-            against the member record on every request, so somebody who stops being certified stops receiving
-            alerts whether or not anyone remembers to come here. Revoking answers the one question that automatic
-            check can't: "that handset, now."</div>
-        </div>
-    </section>
-
-    <section id="hand-alerts">
-        <h2>Alerts &amp; Acknowledgements</h2>
-        <p>The bottom of <strong>Hand devices</strong> lists the ten most recent alerts: when, what kind, which
-        plugin raised it, the title, whether it was urgent, and — the column that matters —
-        <strong>Acknowledged by</strong>.</p>
-
-        <table class="status-table">
-            <thead><tr><th>Acknowledged by</th><th>Means</th></tr></thead>
-            <tbody>
-            <tr><td>One or more names</td><td>Those responders' handsets alarmed and they confirmed it. The alert reached somebody.</td></tr>
-            <tr><td><em>Nobody yet</em></td><td>No handset has confirmed. Either it has only just gone out, or nothing is arriving — worth a test alert if the pattern repeats.</td></tr>
-            </tbody>
-        </table>
-
-        <p>Alerts go to the whole rota by default, so the first responder free picks it up; an alert may also be
-        aimed at one responder. Either way it is <strong>stored before any push is attempted</strong>, and what a
-        handset has dealt with is recorded here rather than on the phone — so a responder who reinstalls the app
-        or restores from a backup neither re-alarms for everything nor silently misses anything live.</p>
-
-        <h3>Where alerts come from</h3>
-        <p>Reach raises none of its own. Other plugins send them — Trusted raising an uncovered shift is the
-        usual case — through a small function that Reach provides. That is a developer-facing detail; the part
-        that concerns everyone is the rule below.</p>
-
-        <div class="callout danger">
-            <span class="callout-icon">🚫</span>
-            <div><strong>Never put personal data in an alert's subject or message.</strong> That text travels
-            through Google's push infrastructure and lands on a lock screen anyone nearby can read. A caller's
-            name and number belong in the alert's separate <strong>contact</strong> field, which is encrypted,
-            never pushed, never shown on a lock screen, and audited every time a responder taps
-            <em>Show contact</em>.</div>
-        </div>
-
-        <p>That is why the phone mock-up earlier shows a callback alert as a reference number with a
-        <em>Show contact</em> link rather than the caller's details: the responder fetches them deliberately,
-        over an encrypted connection, and the fetch is recorded.</p>
     </section>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -1221,7 +744,7 @@
 
     <section id="other-screens">
         <h2>The Other Reach Screens</h2>
-        <p>Not part of responder or device set-up, but the same menu — briefly, so nothing is a mystery.</p>
+        <p>Not part of responder set-up, but the same menu — briefly, so nothing is a mystery.</p>
 
         <div class="card">
             <h3>Call attempts</h3>
@@ -1277,16 +800,6 @@
                 <td>Where those callback requests are emailed. Blank means the site admin address.</td>
             </tr>
             <tr>
-                <td><strong>Firebase service account</strong></td>
-                <td>The push credential — see <a href="#hand-push">Setting Up Push Notifications</a>. Encrypted
-                at rest and write-only.</td>
-            </tr>
-            <tr>
-                <td><strong>iOS critical alerts</strong></td>
-                <td>Off unless the Hand app has Apple's critical-alerts entitlement. Read the warning in
-                <a href="#hand-push">that section</a> before touching it.</td>
-            </tr>
-            <tr>
                 <td><strong>Redirect URIs</strong></td>
                 <td>Not editable — the two addresses to register with each sign-in provider, with a
                 <strong>Copy</strong> button. If they look wrong, your WordPress Site Address is wrong
@@ -1321,7 +834,6 @@
             <li>Recorded call attempts are audited the same way, with the outcome. The caller's free-text note is
             <strong>never</strong> written to the audit trail — it appears only on the call-attempt detail
             screen.</li>
-            <li>Reading a caller's contact details from an alert in Hand is audited, every time.</li>
             <li>Callback requests are <strong>emailed</strong> rather than kept, so caller details live in that
             inbox rather than in the database, and requests are removed after a retention period.</li>
             <li>Reach creates no WordPress accounts. A signed-in visitor is a signed cookie that expires after 12
@@ -1341,77 +853,10 @@
         <h2>Troubleshooting</h2>
 
         <div class="card">
-            <h3>A responder can't sign in to Hand, but the website works</h3>
-            <p>That is Hand's stricter gate doing its job. Open their member record and check
-            <strong>Responder Certification</strong> is <strong>Certified</strong> — <em>Applied</em>,
-            <em>In Training</em> and <em>Pending</em> are all refused — and that <strong>Telephone
-            Responder</strong> is on.</p>
-            <p style="margin-bottom:0;">A 12th stepper who is not a responder will never get into Hand. That is
-            the intended difference, not a fault.</p>
-        </div>
-
-        <div class="card">
             <h3>A responder can't sign in anywhere</h3>
             <p style="margin-bottom:0;">Check the <strong>Personal Email</strong> on their member record matches
             the address they are actually signing in with, character for character. A different work address, or
             a Facebook sign-in where they declined to share their email, both look like a stranger to Reach.</p>
-        </div>
-
-        <div class="card">
-            <h3>A handset isn't ringing</h3>
-            <p>Work down the chain in this order:</p>
-            <ol style="margin-bottom:0;">
-                <li><strong>Is the responder still certified?</strong> Nothing is delivered to a handset whose
-                owner no longer passes the gate — and the row still says Live.</li>
-                <li><strong>Does the row say Revoked?</strong> They sign in again on the handset.</li>
-                <li><strong>Is <em>Last seen</em> recent?</strong> If it is days or weeks old the app is not
-                running at all — reinstalled, phone replaced, or notifications disabled at the OS.</li>
-                <li><strong>Does <em>Delivery</em> say Poll on a phone?</strong> See the next card.</li>
-                <li><strong>Send a test alert</strong> and watch <em>Acknowledged by</em>.</li>
-            </ol>
-        </div>
-
-        <div class="card">
-            <h3>A phone shows "Poll" instead of "Push"</h3>
-            <p>Poll is correct and expected on Windows and macOS. On a phone it means Reach has no working push
-            registration for that handset — usually because Firebase isn't configured at all
-            (<a href="#hand-push">check Settings</a>), or because the responder denied the notification
-            permission when the app asked.</p>
-            <p style="margin-bottom:0;">Have them open Hand and check its notification permission in the phone's
-            settings; the app re-registers on its own once it is granted, and the column flips to Push.</p>
-        </div>
-
-        <div class="card">
-            <h3>The test alert says it couldn't be sent</h3>
-            <p style="margin-bottom:0;">The alert never left Reach. The usual cause is a Firebase service account
-            that is missing, malformed, or belongs to a different project than the app — re-paste the whole JSON
-            key file and check the <strong>Status</strong> line names the expected project. The Reach log holds
-            the specific reason.</p>
-        </div>
-
-        <div class="card">
-            <h3>Every handset gets &ldquo;This endpoint requires HTTPS&rdquo;</h3>
-            <p style="margin-bottom:0;">Reach refuses to enrol a handset, or answer one, over plain http —
-            those requests carry the handset&rsquo;s credentials. If the site really is on https and you see this,
-            WordPress is not being told so: that happens behind a proxy or load balancer that terminates TLS, and
-            the fix is the standard one your host documents, setting <code>$_SERVER['HTTPS']</code> in
-            <code>wp-config.php</code>. On a local development copy running over http, define
-            <code>REACH_ALLOW_INSECURE_TRANSPORT</code> as <code>true</code> in <code>wp-config.php</code>
-            instead. Do not set that on a live site.</p>
-        </div>
-
-        <div class="card">
-            <h3>Everyone's handsets stopped working at once</h3>
-            <p style="margin-bottom:0;">If nobody's handset works and nothing on the member records changed, the
-            site's authentication salts have almost certainly been rotated — which invalidates every enrolled
-            handset by design. Everyone re-enrols; there is nothing to repair.</p>
-        </div>
-
-        <div class="card">
-            <h3>A handset is listed against an email instead of a name</h3>
-            <p style="margin-bottom:0;">Reach shows the email when it can't find a member for it — the record was
-            deleted, or its Personal Email was changed after enrolment. If the member is still active, put the
-            address back (or have them re-enrol with the new one); if they have gone, revoke the handset.</p>
         </div>
 
         <div class="card">

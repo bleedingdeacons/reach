@@ -15,22 +15,18 @@ use Unity\Members\Interfaces\MemberRepository;
  * Turns a responder's email address into the two things an admin table
  * needs from it: the name to show, and the cell to render.
  *
- * <b>Why two.</b> Both list tables on the Hand devices screen sort on
- * columns that name responders, and both render those names as links.
- * Sorting the rendered cell would sort on its markup — every linked name
- * filed under "<", every unlinked one after it, which is to say every
- * handset whose member record has gone missing gathered into a block of
- * its own instead of sitting under the address it displays. So the sort
- * takes {@see name()} and the column takes {@see cell()}, and the two
- * always agree because the second is built from the first.
+ * <b>Why two.</b> A table that sorts on a column naming responders, and
+ * renders those names as links, must not sort on the rendered cell: that
+ * would sort on its markup — every linked name filed under "<", every
+ * unlinked one after it, which is to say every row whose member record
+ * has gone missing gathered into a block of its own instead of sitting
+ * under the address it displays. So the sort takes {@see name()} and the
+ * column takes {@see cell()}, and the two always agree because the second
+ * is built from the first.
  *
- * <b>Why a class.</b> Three screens wanted this and all three needed it
- * memoised: {@see DevicesListTable} (a responder with a phone and a
- * tablet is one lookup), {@see AlertsListTable} (an alert acknowledged
- * twice by the same person is one lookup), and {@see CallAttemptsPage},
- * where this shape started and where a paginated list often shows
- * several attempts by the same responder. A sort comparator that fetched
- * would fetch O(n log n) times.
+ * <b>Why a class.</b> {@see CallAttemptsPage} needs it memoised: a
+ * paginated list often shows several attempts by the same responder, and
+ * a sort comparator that fetched would fetch O(n log n) times.
  *
  * The memo is on the *member*, not on either output, so asking for a
  * name and then a cell for the same address is still one

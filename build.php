@@ -616,7 +616,7 @@ class PluginBuilder
      *
      * Replaces the version token inside <span class="version">…</span> with the
      * current plugin version (prefixed with "v"), leaving any trailing text —
-     * such as " · Reach & the Hand app" — untouched.
+     * such as " · Reach" — untouched.
      */
     private function syncDocsVersion(): void
     {
@@ -635,7 +635,7 @@ class PluginBuilder
         }
 
         // Match the version token immediately after the opening span tag,
-        // preserving the rest of the chip (e.g. " · Reach & the Hand app").
+        // preserving the rest of the chip (e.g. " · Reach").
         //
         // The trailing group consumes an optional suffix word, because
         // getVersionFromPlugin() can return one ("1.2.0 beta"): without it the

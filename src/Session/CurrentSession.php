@@ -30,10 +30,9 @@ use Unity\Members\Interfaces\MemberRepository;
  * withdrawal takes effect at the member's next request instead of up to
  * {@see SessionCookie::TTL_SECONDS} later.
  *
- * This mirrors {@see \Reach\Devices\CurrentDevice}, which has always
- * re-run its gate per request and says why: a long-lived credential is
- * a poor place to have frozen an authorisation decision. A 12-hour
- * session cookie is exactly such a credential. The cost is one member
+ * A long-lived credential is a poor place to have frozen an
+ * authorisation decision, and a 12-hour session cookie is exactly such a
+ * credential. The cost is one member
  * lookup per request, which lands on WordPress's object cache, and it
  * is also a saving — callers that used to resolve the viewer's member
  * record themselves now ask {@see member()} for the one already

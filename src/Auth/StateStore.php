@@ -12,24 +12,17 @@ use Guardian\State\StateStore as GuardianStateStore;
 
 /**
  * Reach's view of the single-use OAuth state: what Guardian's
- * {@see GuardianStateStore} stores, plus the two things Reach needs back
- * after the provider returns.
+ * {@see GuardianStateStore} stores, plus where the sign-in lands afterwards
+ * (`return_to`).
  *
  * The state, nonce and PKCE verifier — and their single-use semantics — are
- * Guardian's. What this adds:
+ * Guardian's.
  *
- * - `return_to`, where a web sign-in lands afterwards.
- * - `device_redirect`, set only when the Hand app started the flow, carrying
- *   the app URI the callback must bounce back to. The callback branches on
- *   it: a device flow ends in a one-time exchange code sent to the app (see
- *   {@see DeviceCodeStore}), a web flow ends in a session cookie. Storing it
- *   here rather than accepting it on the callback is what makes it
- *   trustworthy — the value was validated once when the flow began, and the
- *   provider cannot influence what comes back out.
- *
- * The key prefix is the one this class always used, and Guardian stores the
- * two fields flat beside its own, exactly as this class used to. So a
- * sign-in in flight across the upgrade still completes.
+ * The key prefix is the one this class always used, and Guardian stores
+ * `return_to` flat beside its own fields, exactly as this class used to. So
+ * a sign-in in flight across an upgrade still completes. A state issued by
+ * an older version may also carry `device_redirect`, from when the Hand app
+ * signed in through here; it is ignored.
  */
 final class StateStore
 {
@@ -48,12 +41,10 @@ final class StateStore
     public function issue(
         string $provider,
         string $returnTo,
-        ?string $codeVerifier = null,
-        ?string $deviceRedirect = null
+        ?string $codeVerifier = null
     ): array {
         return $this->store->issue($provider, $codeVerifier, [
-            'return_to'       => $returnTo,
-            'device_redirect' => $deviceRedirect,
+            'return_to' => $returnTo,
         ]);
     }
 
@@ -61,7 +52,7 @@ final class StateStore
      * Consume a state. Returns the stored payload and deletes it —
      * single-use, so replaying the callback URL does not work.
      *
-     * @return array{provider: string, nonce: string, return_to: string, code_verifier: ?string, device_redirect: ?string}|null
+     * @return array{provider: string, nonce: string, return_to: string, code_verifier: ?string}|null
      */
     public function consume(string $state): ?array
     {
@@ -71,17 +62,12 @@ final class StateStore
         }
 
         $returnTo = $stored['extra']['return_to'] ?? '';
-        // Absent on states issued before device flows existed, so read
-        // defensively: a state in flight across an upgrade must still
-        // complete as a web sign-in.
-        $deviceRedirect = $stored['extra']['device_redirect'] ?? null;
 
         return [
-            'provider'        => $stored['provider'],
-            'nonce'           => $stored['nonce'],
-            'return_to'       => is_string($returnTo) ? $returnTo : '',
-            'code_verifier'   => $stored['code_verifier'],
-            'device_redirect' => is_string($deviceRedirect) && $deviceRedirect !== '' ? $deviceRedirect : null,
+            'provider'      => $stored['provider'],
+            'nonce'         => $stored['nonce'],
+            'return_to'     => is_string($returnTo) ? $returnTo : '',
+            'code_verifier' => $stored['code_verifier'],
         ];
     }
 }

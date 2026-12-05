@@ -10,26 +10,15 @@ if (!defined('ABSPATH')) {
 
 use Reach\Admin\CallAttemptsPage;
 use Reach\Admin\CallRequestsPage;
-use Reach\Admin\DevicesPage;
 use Reach\Admin\HelpPage;
 use Reach\Admin\MemberSearchPage;
-use Reach\Admin\SendMessagePage;
 use Reach\Admin\SettingsPage;
-use Reach\Alerts\AlertApi;
-use Reach\Alerts\AlertContactRepository;
-use Reach\Alerts\AlertReplyRepository;
-use Reach\Alerts\AlertRepository;
 use Unity\Auth\Interfaces\PasswordCredentialRepository;
 use Reach\Core\ReachServiceProvider;
-use Reach\Core\Capabilities;
 use Reach\Core\Schema;
-use Reach\Devices\DeviceRepository;
 use Reach\Frontend\PageRouter;
-use Reach\Rest\AlertController;
 use Reach\Rest\CallAttemptController;
 use Reach\Rest\CallRequestController;
-use Reach\Rest\DeviceAuthController;
-use Reach\Rest\DirectoryController;
 use Reach\Rest\NearestMembersController;
 use Reach\Rest\OAuthController;
 use Reach\Rest\PasswordAuthController;
@@ -48,10 +37,10 @@ use function is_admin;
 /**
  * Main Reach Plugin Class
  *
- * Wires Reach services into Unity's container, registers the two REST
- * controllers (OAuth + nearest-members), the frontend rewrite rules
- * for /reach/signin and /reach/find, and the admin settings page for
- * OAuth client credentials.
+ * Wires Reach services into Unity's container, registers the website's
+ * REST controllers (sign-in, nearest members, call attempts and call
+ * requests), the frontend rewrite rules for /reach/signin and /reach/find,
+ * and the admin pages.
  */
 class Plugin
 {
@@ -67,22 +56,12 @@ class Plugin
     public const PURGE_CRON_HOOK = 'reach_purge_call_requests';
 
     /**
-     * Daily sweep that deletes expired alerts and their
-     * acknowledgements.
-     *
-     * Unlike call requests — which are durable history holding no PII —
-     * alerts are purely operational. An alert whose window closed an
-     * hour ago is of no interest to anybody, and keeping them would grow
-     * a table that every handset polls against several times a minute.
+     * Legacy WP-Cron hook that swept expired alerts for Hand, the handset
+     * app whose server side moved to Sentinel's Monitor module and is no
+     * longer in Reach. Kept only so init() and the deactivation hook can
+     * clear an event an earlier version left scheduled.
      */
     public const ALERT_PURGE_CRON_HOOK = 'reach_purge_alerts';
-
-    /**
-     * How far past expiry an alert is kept before the sweep removes it.
-     * A day's grace leaves the admin list something to show about last
-     * night's shift without keeping the table large.
-     */
-    private const ALERT_RETENTION_SECONDS = 86400;
 
     protected static function logChannel(): string
     {
@@ -117,13 +96,6 @@ class Plugin
         // one option read; see Schema for the failure that prompted it.
         Schema::ensureInstalled();
 
-        // Likewise granted on load rather than only at activation, and
-        // for exactly the reason above: an update over an active plugin
-        // never fires the activation hook, so a capability introduced in
-        // a release would otherwise never reach an existing site and the
-        // buttons it guards would go dead for everyone.
-        Capabilities::ensureAssigned();
-
         (new ReachServiceProvider())->register($unityContainer);
 
         self::$initialized = true;
@@ -134,45 +106,6 @@ class Plugin
         self::$container->get(NearestMembersController::class)->register();
         self::$container->get(CallAttemptController::class)->register();
         self::$container->get(CallRequestController::class)->register();
-        self::$container->get(DeviceAuthController::class)->register();
-        self::$container->get(AlertController::class)->register();
-        self::$container->get(DirectoryController::class)->register();
-
-        // The action form of the alerting API. The function form
-        // (reach_send_alert) needs no registration — it is declared in
-        // the plugin bootstrap and resolves through the container when
-        // called. See AlertApi for the contract other plugins code
-        // against.
-        self::$container->get(AlertApi::class)->register();
-
-        // Daily sweep of expired alerts. Scheduled here rather than on
-        // activation so an install upgraded into this version picks it
-        // up on its next load without being reactivated.
-        if (!wp_next_scheduled(self::ALERT_PURGE_CRON_HOOK)) {
-            wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', self::ALERT_PURGE_CRON_HOOK);
-        }
-        add_action(self::ALERT_PURGE_CRON_HOOK, static function (): void {
-            $container = self::$container;
-            if ($container === null) {
-                return;
-            }
-
-            $before = time() - self::ALERT_RETENTION_SECONDS;
-
-            // Contacts first: they are joined to the alerts to find them, so
-            // deleting the alerts first would strand every contact row
-            // against an id that no longer exists — and a stranded row here
-            // is orphaned personal data, which is the one kind this stack
-            // must not leave lying about.
-            $container->get(AlertContactRepository::class)->purgeForExpiredAlertsBefore($before);
-            // Replies are joined to their alerts the same way, so they go
-            // before them for the same reason. They hold no personal data
-            // — a reply is alert text and subject to the same rule — but a
-            // reply against an id that no longer exists is unreadable
-            // clutter the admin screen would have to guard against.
-            $container->get(AlertReplyRepository::class)->purgeForAlertsExpiredBefore($before);
-            $container->get(AlertRepository::class)->purgeExpiredBefore($before);
-        });
 
         // Call requests are now durable history holding no caller PII, so
         // the old daily retention purge is gone. Clear any event left
@@ -180,6 +113,10 @@ class Plugin
         // purging their request history.
         if (wp_next_scheduled(self::PURGE_CRON_HOOK)) {
             wp_clear_scheduled_hook(self::PURGE_CRON_HOOK);
+        }
+        // Likewise the alert sweep, which went with the rest of Hand.
+        if (wp_next_scheduled(self::ALERT_PURGE_CRON_HOOK)) {
+            wp_clear_scheduled_hook(self::ALERT_PURGE_CRON_HOOK);
         }
 
         // Everything under reach/v1 is per-member and authorised by the Reach
@@ -255,23 +192,14 @@ class Plugin
         // MemberChangeTracker fires unity/member_deleted with the member as
         // it was at deletion, from which we take the email the row is keyed
         // on. Inert if Unity never fires it (e.g. a direct DB delete).
-        // A deleted member's enrolled handsets are revoked alongside
-        // their password credential. CurrentDevice would refuse them at
-        // the next request anyway — it re-runs the eligibility gate on
-        // every call — but that leaves live rows the dispatcher still
-        // counts as targets in the meantime, and an alert briefly
-        // addressed to someone who has been removed is exactly the case
-        // this whole gate exists to prevent.
         $credentials = self::$container->get(PasswordCredentialRepository::class);
-        $devices = self::$container->get(DeviceRepository::class);
-        add_action('unity/member_deleted', static function ($postId, $member = null) use ($credentials, $devices) {
+        add_action('unity/member_deleted', static function ($postId, $member = null) use ($credentials) {
             if ($member === null) {
                 return;
             }
             $email = strtolower(trim((string) $member->getPersonalEmail()));
             if ($email !== '') {
                 $credentials->delete($email);
-                $devices->revokeAllForMember($email, time());
             }
         }, 10, 2);
 
@@ -287,8 +215,6 @@ class Plugin
             self::$container->get(CallAttemptsPage::class)->register();
             self::$container->get(CallRequestsPage::class)->register();
             self::$container->get(MemberSearchPage::class)->register();
-            self::$container->get(DevicesPage::class)->register();
-            self::$container->get(SendMessagePage::class)->register();
             self::$container->get(SettingsPage::class)->register();
 
             // Help last in the submenu, whatever order the pages above
