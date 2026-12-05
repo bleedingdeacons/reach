@@ -6,7 +6,7 @@
 ![PHPStan](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbleedingdeacons%2Freach%2Fmain%2Fphpstan.neon.dist&query=%24.parameters.level&label=PHPStan&prefix=level%20&color=brightgreen)
 ![PHPCS](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbleedingdeacons%2Freach%2Fmain%2F.phpcs.xml.dist&query=%2Fruleset%2Frule%5B1%5D%2F%40ref&label=PHPCS&color=brightgreen)
 ![Version](https://img.shields.io/badge/version-1.100.2-blue)
-![PHP](https://img.shields.io/badge/php-8.1%2B-777bb4)
+![PHP](https://img.shields.io/badge/php-8.6%2B-777bb4)
 ![Licence](https://img.shields.io/badge/licence-MIT%20(Modified)-green)
 
 Public-facing front end for finding 12th-step members. Email-verified sign-in via Google, Microsoft, Apple, or Facebook, and a mobile-first finder UI.
@@ -14,7 +14,7 @@ Public-facing front end for finding 12th-step members. Email-verified sign-in vi
 ## Requirements
 
 - WordPress 6.1+
-- PHP 8.1+ with `openssl` and `json`
+- PHP 8.6+ with `openssl` and `json`
 - [Unity](https://github.com/bleedingdeacons/unity) and [Scrutiny](https://github.com/bleedingdeacons/scrutiny) must be active
 
 OAuth sign-in — the four providers, ID-token verification and sign-in state — comes from the [Guardian](https://github.com/bleedingdeacons/guardian) library, which Reach requires through Composer and ships in its own `vendor/`. Fellowship bundles it too; whichever plugin loads it first supplies it to both, so the two move to a new Guardian major together.
