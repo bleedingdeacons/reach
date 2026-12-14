@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Reach\Tests;
+
+/**
+ * What the responder pages offer, by who is looking. The endpoints enforce the
+ * same rules; see RespondersControllerTest.
+ */
+
+function renderResponderPage(string $template, bool $isMentor): string
+{
+    defined('REACH_PLUGIN_URL') || define('REACH_PLUGIN_URL', 'https://example.test/wp-content/plugins/reach/');
+    defined('REACH_VERSION') || define('REACH_VERSION', '0.0.0-test');
+
+    $session = null;
+    $sessionToken = 'token';
+    ob_start();
+    try {
+        require dirname(__DIR__) . '/templates/' . $template . '.php';
+    } finally {
+        $html = (string) ob_get_clean();
+    }
+
+    return $html;
+}
+
+test('the menu offers Responders to everyone', function () {
+    expect(renderResponderPage('home', false))->toContain('/reach/responders"', '<span>Responders</span>');
+});
+
+test('only a mentor is offered the buttons to add and certify', function () {
+    expect(renderResponderPage('responders', true))
+        ->toContain('/reach/responders/new"', 'id="reach-certify"', 'value="In Training"')
+        ->and(renderResponderPage('responders', false))
+        ->toContain('id="reach-responders-list"', 'Assigned to me')
+        ->not->toContain('/reach/responders/new"')
+        ->not->toContain('id="reach-certify"');
+});
+
+test('only a mentor gets the form to add a responder', function () {
+    expect(renderResponderPage('new-responder', true))->toContain('id="reach-new-form"')
+        ->and(renderResponderPage('new-responder', false))
+        ->toContain('This page is for responder mentors')
+        ->not->toContain('id="reach-new-form"');
+});

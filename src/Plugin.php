@@ -22,6 +22,8 @@ use Reach\Rest\CallRequestController;
 use Reach\Rest\NearestMembersController;
 use Reach\Rest\OAuthController;
 use Reach\Rest\PasswordAuthController;
+use Reach\Rest\PrivacyAcceptanceController;
+use Reach\Rest\RespondersController;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCsrf;
 use Psr\Container\ContainerInterface;
@@ -106,6 +108,8 @@ class Plugin
         self::$container->get(NearestMembersController::class)->register();
         self::$container->get(CallAttemptController::class)->register();
         self::$container->get(CallRequestController::class)->register();
+        self::$container->get(RespondersController::class)->register();
+        self::$container->get(PrivacyAcceptanceController::class)->register();
 
         // Call requests are now durable history holding no caller PII, so
         // the old daily retention purge is gone. Clear any event left

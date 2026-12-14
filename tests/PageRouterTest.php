@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Reach\Tests;
 
 use function Brain\Monkey\Functions\when;
+use Reach\Responders\PrivacyInvitationMailer;
+use Reach\Responders\PrivacyInvitations;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCookie;
 use Reach\Session\SessionCsrf;
 use Reach\Session\SessionRevocationList;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use Reach\Frontend\PageRouter;
+use Reach\Tests\Fixtures\FakeMemberRevisor;
+use Reach\Tests\Fixtures\FakePrivacyPolicyRepository;
 
 /**
  * The bare /reach/ entry point doesn't render a page of its own — it
@@ -42,6 +46,12 @@ function router(): PageRouter
             new SessionRevocationList(),
         ),
         new SessionCsrf(),
+        new PrivacyInvitations(
+            new InMemoryMemberRepository([]),
+            new FakeMemberRevisor(),
+            new FakePrivacyPolicyRepository(),
+            new PrivacyInvitationMailer(),
+        ),
     );
 }
 
@@ -60,6 +70,13 @@ test('landing targets are the known page slugs', function () {
     $this->assertSame('reach/signin', PageRouter::SIGNIN_SLUG);
     $this->assertSame('/' . PageRouter::HOME_SLUG, PageRouter::landingPath(true));
     $this->assertSame('/' . PageRouter::SIGNIN_SLUG, PageRouter::landingPath(false));
+});
+
+test('the responder and privacy page slugs', function () {
+    // Linked to from the templates, and from emails already in inboxes.
+    $this->assertSame('reach/responders', PageRouter::RESPONDERS_SLUG);
+    $this->assertSame('reach/responders/new', PageRouter::NEW_RESPONDER_SLUG);
+    $this->assertSame('reach/privacy', PageRouter::PRIVACY_SLUG);
 });
 
 test('password support page slugs', function () {
@@ -96,12 +113,15 @@ dataset('gatedPages', function (): array {
         'shifts'  => ['shifts'],
         'request' => ['request'],
         'lookup'  => ['lookup'],
+        'responders'    => ['responders'],
+        'new-responder' => ['new-responder'],
     ];
 });
 
 test('a public page renders without a session', function (string $page) {
     // A signed-out member must be able to reach these, or a forgotten
-    // password is unrecoverable.
+    // password is unrecoverable and an uncertified responder could never
+    // accept the privacy policy.
     $this->assertSame(
         template($page),
         PageRouter::templateFor($page, false),
@@ -114,6 +134,7 @@ dataset('publicPages', function (): array {
         'signin'       => ['signin'],
         'reset'        => ['reset'],
         'set-password' => ['set-password'],
+        'privacy'      => ['privacy'],
     ];
 });
 

@@ -1225,3 +1225,62 @@ html[data-reach-text="xlarge"] { --ts: 2.2; }
 }
 .reach-btn--ghost:hover  { background: rgba(31, 111, 235, .08); }
 .reach-btn--ghost:active { background: rgba(31, 111, 235, .12); }
+
+/* ── Responders ─────────────────────────────────────────────────── */
+
+/* Buttons and forms set their own display, which would otherwise win over
+   the hidden attribute. */
+.reach-page [hidden] { display: none !important; }
+
+/* The name is the link to ring, so it gets a full-height tap target. */
+.reach-responder__name {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: calc(17px * var(--ts));
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+a.reach-responder__name { color: var(--m3-primary); }
+a.reach-responder__name:focus-visible {
+    outline: 2px solid var(--m3-primary);
+    outline-offset: 2px;
+}
+.reach-responder__badges,
+.reach-responder__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+.reach-responder__badges .reach-result__badge { margin-top: 0; }
+.reach-responder__actions {
+    gap: 0 24px;
+    margin-top: 8px;
+}
+.reach-result__request:disabled {
+    color: var(--m3-on-surface-disabled);
+    cursor: default;
+}
+
+/* A message under the field it is about. */
+.reach-field-error {
+    margin: -12px 0 0;
+    font-size: calc(14px * var(--ts));
+    color: var(--m3-error);
+}
+.reach-field-error:empty { display: none; }
+.reach-input[aria-invalid="true"] { border-color: var(--m3-error); }
+
+/* The privacy policy, as written in WordPress's editor. */
+.reach-policy {
+    margin: 12px 0 20px;
+    font-size: calc(15px * var(--ts));
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.reach-policy h1,
+.reach-policy h2,
+.reach-policy h3 { font-size: calc(17px * var(--ts)); }
+.reach-policy a { color: var(--m3-primary); }
+.reach-policy img,
+.reach-policy table { max-width: 100%; }
