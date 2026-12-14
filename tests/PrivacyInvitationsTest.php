@@ -240,8 +240,9 @@ test('opening the page shows the policy and changes nothing', function () {
 
     $html = renderPrivacyPage($this->invitations, $token);
 
-    expect($html)->toContain('<h2>Your data</h2>', 'I accept', $token, 'content="no-referrer"')
+    expect($html)->toContain('<h2>Your data</h2>', 'I accept', 'content="no-referrer"')
         ->not->toContain('Anna')
+        ->not->toContain($token)
         ->and($this->members->findById(12)->isGdprAccepted())->toBeFalse()
         ->and($this->invitations->memberFor($token))->not->toBeNull();
 });

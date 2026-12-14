@@ -9,6 +9,9 @@
     var statusEl = document.getElementById('reach-privacy-status');
     if (!button || !statusEl) return;
 
+    // Straight from the link, so the page never has to print it.
+    var token = new URLSearchParams(window.location.search).get('token') || '';
+
     function setStatus(message, kind) {
         statusEl.textContent = message;
         statusEl.classList.remove('is-error', 'is-success');
@@ -24,7 +27,7 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: cfg.token, policy: cfg.policy })
+            body: JSON.stringify({ token: token, policy: cfg.policy })
         })
             .then(function (r) {
                 return r.json().then(function (body) {

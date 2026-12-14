@@ -63,7 +63,6 @@ $policy = $valid ? $invitations->policy() : null;
             <script>
                 window.REACH_PRIVACY = {
                     acceptUrl: <?php echo wp_json_encode(esc_url_raw(rest_url('reach/v1/privacy-acceptance'))); ?>,
-                    token: <?php echo wp_json_encode($token, JSON_HEX_TAG | JSON_HEX_AMP); ?>,
                     policy: <?php echo wp_json_encode(PrivacyInvitations::fingerprint($policy)); ?>
                 };
             </script>

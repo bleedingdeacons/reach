@@ -289,7 +289,7 @@ final class RespondersController
 
         // Reach knows people by their email address, so two members sharing
         // one could not both sign in.
-        if ($this->members->findByEmail($details->email) !== null) {
+        if ($this->memberWithEmail($details->email) !== null) {
             return self::invalid([
                 'email' => 'Somebody with that email address is already on record. '
                     . 'If they should be a telephone responder, ask an administrator to set that.',
@@ -317,7 +317,7 @@ final class RespondersController
             telephoneResponder: true,
             assignedMentor: $viewer->getId(),
         ));
-        $member = $saved ? $this->members->findByEmail($details->email) : null;
+        $member = $saved ? $this->memberWithEmail($details->email) : null;
 
         if ($member === null) {
             return self::notSaved();
@@ -463,6 +463,16 @@ final class RespondersController
         $member = $this->members->findById((int) $request->get_param('id'));
 
         return $member !== null && $member->isTelephoneResponder() ? $member : null;
+    }
+
+    /**
+     * Asked before and after saving, so the answer is not the same twice.
+     *
+     * @phpstan-impure
+     */
+    private function memberWithEmail(string $email): ?Member
+    {
+        return $this->members->findByEmail($email);
     }
 
     /** The signed-in member. Every route has checked there is one. */
