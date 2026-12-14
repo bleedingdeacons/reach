@@ -11,13 +11,18 @@ use Reach\Rest\CallRequestController;
 use Reach\Rest\NearestMembersController;
 use Reach\Rest\OAuthController;
 use Reach\Rest\PasswordAuthController;
+use Reach\Rest\PrivacyAcceptanceController;
+use Reach\Rest\RespondersController;
 use Reach\Session\CurrentSession;
 use Reach\Session\Session;
 use Reach\Session\SessionCookie;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Unity\Core\Interfaces\Container;
 use Unity\Auth\Interfaces\PasswordCredentialRepository;
+use Unity\Members\Interfaces\MemberFactory;
 use Unity\Members\Interfaces\MemberRepository;
+use Unity\Members\Interfaces\MemberRevisor;
+use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyRepository;
 use Unity\Members\Interfaces\MemberViewFactory;
 use WP_Error;
 use WP_REST_Request;
@@ -26,7 +31,10 @@ use Reach\Tests\Fixtures\MemberStub;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use Unity\Testing\Doubles\InMemoryPasswordCredentialRepository;
 use Unity\Testing\Doubles\FakeContainer;
+use Reach\Tests\Fixtures\FakeMemberFactory;
+use Reach\Tests\Fixtures\FakeMemberRevisor;
 use Reach\Tests\Fixtures\FakeMemberViewFactory;
+use Reach\Tests\Fixtures\FakePrivacyPolicyRepository;
 use Scrutiny\Testing\Doubles\SpyAuditLogger;
 use Reach\Tests\Fixtures\WpdbStub;
 
@@ -78,6 +86,9 @@ beforeEach(function () {
         ]),
         AuditLogger::class       => new SpyAuditLogger(),
         MemberViewFactory::class => new FakeMemberViewFactory(),
+        MemberFactory::class       => new FakeMemberFactory(),
+        MemberRevisor::class       => new FakeMemberRevisor(),
+        PrivacyPolicyRepository::class => new FakePrivacyPolicyRepository(),
         // Unity registers the password store into this same container
         // in production; Reach no longer binds one of its own.
         PasswordCredentialRepository::class => new InMemoryPasswordCredentialRepository(),
@@ -93,6 +104,8 @@ test('every controller registers routes and argument callbacks hold', function (
         NearestMembersController::class,
         CallAttemptController::class,
         CallRequestController::class,
+        RespondersController::class,
+        PrivacyAcceptanceController::class,
         ] as $class
     ) {
         $this->container->get($class)->register();

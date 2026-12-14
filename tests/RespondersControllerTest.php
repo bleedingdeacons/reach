@@ -1,0 +1,458 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Reach\Tests;
+
+use BleedingDeacons\WpMocks\WpState;
+use Reach\Core\RateLimiter;
+use Reach\Responders\PrivacyInvitationMailer;
+use Reach\Responders\PrivacyInvitations;
+use Reach\Rest\RespondersController;
+use Reach\Session\CurrentSession;
+use Reach\Session\SessionCookie;
+use Reach\Session\SessionCsrf;
+use Reach\Session\SessionRevocationList;
+use Reach\Tests\Fixtures\FakeMemberFactory;
+use Reach\Tests\Fixtures\FakeMemberRevisor;
+use Reach\Tests\Fixtures\FakePrivacyPolicyRepository;
+use Reach\Tests\Fixtures\MemberStub;
+use Reach\Tests\Fixtures\StoringMemberRepository;
+use Scrutiny\Audit\AuditDetail;
+use Scrutiny\Testing\Doubles\SpyAuditLogger;
+use Unity\Members\PreferredContact;
+use Unity\Members\ResponderCertification;
+use WP_Error;
+use WP_REST_Request;
+
+/**
+ * Tests for {@see RespondersController}.
+ *
+ * Three people sign in across these tests: a mentor, a certified responder who
+ * is not one, and a 12th-stepper. What matters is that only the first can
+ * change anything, and that whatever anyone does is audited in their name.
+ */
+
+const MENTOR = 10;
+const PLAIN = 11;
+const TRAINEE = 12;
+
+/** A responder whose details can be varied by name. */
+function responder(int $id, string $name, mixed ...$overrides): MemberStub
+{
+    return new MemberStub(...($overrides + [
+        'personalEmail'      => strtolower($name) . '@example.com',
+        'twelfthStepper'     => false,
+        'telephoneResponder' => true,
+        'id'                 => $id,
+        'anonymousName'      => $name,
+        'mobileNumber'       => '07700 9000' . $id,
+    ]));
+}
+
+beforeEach(function () {
+    WpState::$mail = [];
+    WpState::$mailResult = true;
+    $_COOKIE = [];
+
+    $this->members = new StoringMemberRepository([
+        responder(
+            MENTOR,
+            'Mary',
+            responderCertification: ResponderCertification::Certified,
+            telephoneMentor: true
+        ),
+        responder(PLAIN, 'Paul', responderCertification: ResponderCertification::Certified),
+        responder(TRAINEE, 'Anna', assignedMentor: MENTOR, gdprAccepted: false),
+        new MemberStub('stepper@example.com', true, false, 20, anonymousName: 'Stan', mobileNumber: '07700 900020'),
+    ]);
+    $this->policies = new FakePrivacyPolicyRepository(FakePrivacyPolicyRepository::policy('<p>We keep it safe.</p>'));
+    $this->audit = new SpyAuditLogger();
+
+    // A controller with $email signed in, and a request carrying their token.
+    $this->as = function (string $email): void {
+        $session = $this->sessionFor($email);
+        $cookie = new SessionCookie();
+        $_COOKIE[SessionCookie::COOKIE_NAME] = $cookie->sign($session);
+        $this->token = (new SessionCsrf())->mint($session);
+        $this->controller = new RespondersController(
+            $this->members,
+            new FakeMemberFactory(),
+            new FakeMemberRevisor(),
+            new PrivacyInvitations(
+                $this->members,
+                new FakeMemberRevisor(),
+                $this->policies,
+                new PrivacyInvitationMailer()
+            ),
+            new CurrentSession($cookie, $this->members, new SessionRevocationList()),
+            new SessionCsrf(),
+            new RateLimiter(),
+            $this->audit,
+        );
+    };
+    $this->request = function (array $params = []): WP_REST_Request {
+        $request = new WP_REST_Request($params);
+        $request->set_header(SessionCsrf::HEADER, $this->token);
+
+        return $request;
+    };
+    $this->add = fn (array $changes = []) => $this->controller->create(($this->request)($changes + [
+        'name'              => 'Nina',
+        'email'             => 'nina@example.com',
+        'mobile'            => '07700 900123',
+        'landline'          => '',
+        'preferred_contact' => 'Mobile',
+    ]));
+
+    ($this->as)('mary@example.com');
+});
+
+afterEach(function () {
+    WpState::$mailResult = true;
+    $_COOKIE = [];
+});
+
+function errorStatus(mixed $result): ?int
+{
+    return $result instanceof WP_Error ? ($result->get_error_data()['status'] ?? null) : null;
+}
+
+// ── Who may do what ───────────────────────────────────────────────────
+
+test('nobody gets in without signing in', function () {
+    $_COOKIE = [];
+    $request = ($this->request)();
+
+    expect(errorStatus($this->controller->requireSession($request)))->toBe(401)
+        ->and(errorStatus($this->controller->requireMentor($request)))->toBe(401);
+});
+
+test('a request without the session token is refused', function () {
+    expect(errorStatus($this->controller->requireSession(new WP_REST_Request())))->toBe(403)
+        ->and(errorStatus($this->controller->requireMentor(new WP_REST_Request())))->toBe(403);
+});
+
+test('a mentor passes both checks', function () {
+    expect($this->controller->requireSession(($this->request)()))->toBeTrue()
+        ->and($this->controller->requireMentor(($this->request)()))->toBeTrue();
+});
+
+test('anyone else may look but not change', function (string $email) {
+    ($this->as)($email);
+
+    expect($this->controller->requireSession(($this->request)()))->toBeTrue();
+
+    $refused = $this->controller->requireMentor(($this->request)());
+    expect(errorStatus($refused))->toBe(403)
+        ->and($refused->get_error_code())->toBe('reach_not_a_mentor');
+})->with([
+    'a certified responder' => ['paul@example.com'],
+    'a 12th-stepper'        => ['stepper@example.com'],
+]);
+
+test('every route that changes a responder is for mentors', function () {
+    WpState::$restRoutes = [];
+    $this->controller->registerRoutes();
+
+    $checks = [];
+    foreach (WpState::$restRoutes as $route) {
+        $checks[$route['args']['methods'] . ' ' . $route['route']] = $route['args']['permission_callback'][1];
+    }
+
+    expect($checks)->toBe([
+        'GET /responders'                               => 'requireSession',
+        'POST /responders'                              => 'requireMentor',
+        'POST /responders/(?P<id>\d+)/call'             => 'requireSession',
+        'POST /responders/(?P<id>\d+)/certification'    => 'requireMentor',
+        'POST /responders/(?P<id>\d+)/privacy-email'    => 'requireMentor',
+    ]);
+});
+
+// ── The list ──────────────────────────────────────────────────────────
+
+test('the list is every telephone responder, in name order', function () {
+    $data = $this->controller->index()->get_data();
+
+    expect(array_column($data['responders'], 'name'))->toBe(['Anna', 'Mary', 'Paul'])
+        ->and($data['mentor'])->toBeTrue()
+        ->and($data['responders'][0])->toBe([
+            'id'               => TRAINEE,
+            'name'             => 'Anna',
+            'number'           => '07700 900012',
+            'certification'    => 'None',
+            'privacy_accepted' => false,
+            'mine'             => true,
+            'is_mentor'        => false,
+            'assigned_count'   => 0,
+            'twelfth_stepper'  => false,
+        ])
+        ->and($data['responders'][1]['is_mentor'])->toBeTrue()
+        ->and($data['responders'][1]['assigned_count'])->toBe(1);
+});
+
+test('what only mentors need is left out for everyone else', function () {
+    ($this->as)('stepper@example.com');
+
+    $data = $this->controller->index()->get_data();
+
+    expect($data['mentor'])->toBeFalse()
+        ->and($data['responders'][0])->not->toHaveKeys(['is_mentor', 'assigned_count', 'twelfth_stepper'])
+        ->and(array_column($data['responders'], 'mine'))->toBe([false, false, false]);
+});
+
+test('each number shown is audited in the viewer\'s name', function () {
+    $this->members = new StoringMemberRepository([
+        $this->members->findById(MENTOR),
+        responder(30, 'Lena', landlineNumber: '0117 496 0123', preferredContact: PreferredContact::Landline),
+        responder(31, 'Nora', mobileNumber: ''),
+        responder(32, 'Olga', mobileNumber: '', landlineNumber: '0117 496 0456'),
+    ]);
+    ($this->as)('mary@example.com');
+
+    $rows = $this->controller->index()->get_data()['responders'];
+
+    // Nora has no number, so nobody saw one. Olga's only number is used
+    // although it is not the one she prefers.
+    expect(array_column($rows, 'number', 'name'))->toBe([
+        'Lena' => '0117 496 0123',
+        'Mary' => '07700 900010',
+        'Nora' => '',
+        'Olga' => '0117 496 0456',
+    ])
+        ->and(array_map(
+            static fn (array $entry): array => [$entry['action'], $entry['entityId'], $entry['fieldName'], $entry['detail']],
+            $this->audit->entries
+        ))->toBe([
+            ['view', 30, 'landline-number', 'caller:Mary#10'],
+            ['view', MENTOR, 'mobile-number', 'caller:Mary#10'],
+            ['view', 32, 'landline-number', 'caller:Mary#10'],
+        ]);
+});
+
+test('the list cannot be read over and over', function () {
+    for ($i = 0; $i < 60; $i++) {
+        $this->controller->index();
+    }
+
+    expect(errorStatus($this->controller->index()))->toBe(429);
+});
+
+// ── Ringing ───────────────────────────────────────────────────────────
+
+test('tapping a number is audited as a call', function () {
+    ($this->as)('stepper@example.com');
+
+    $this->controller->call(($this->request)(['id' => PLAIN]));
+
+    expect($this->audit->entries)->toBe([[
+        'action'     => 'call',
+        'entityType' => 'member',
+        'entityId'   => PLAIN,
+        'fieldName'  => 'mobile-number',
+        'detail'     => 'caller:Stan#20;result:Number tapped',
+    ]]);
+});
+
+test('only a responder with a number can have been rung', function (int $id) {
+    $this->members->save(responder(TRAINEE, 'Anna', mobileNumber: ''));
+
+    expect(errorStatus($this->controller->call(($this->request)(['id' => $id]))))->toBe(404)
+        ->and($this->audit->entries)->toBe([]);
+})->with(['not a responder' => [20], 'nobody' => [999], 'no number' => [TRAINEE]]);
+
+// ── Adding ────────────────────────────────────────────────────────────
+
+test('a new responder is uncertified, and assigned to whoever added them', function () {
+    $response = ($this->add)(['landline' => '0117 496 0123', 'preferred_contact' => 'Landline']);
+
+    $member = $this->members->findByEmail('nina@example.com');
+
+    expect($response->get_status())->toBe(201)
+        ->and($response->get_data())->toBe(['id' => $member->getId(), 'name' => 'Nina', 'email' => 'sent'])
+        ->and($member->isTelephoneResponder())->toBeTrue()
+        ->and($member->getResponderCertification())->toBe(ResponderCertification::None)
+        ->and($member->getAssignedMentor())->toBe(MENTOR)
+        ->and($member->isGdprAccepted())->toBeFalse()
+        ->and($member->isTwelfthStepper())->toBeFalse()
+        ->and($member->getMobileNumber())->toBe('07700 900123')
+        ->and($member->getPreferredContact())->toBe(PreferredContact::Landline);
+});
+
+test('adding and emailing a responder are both audited', function () {
+    $id = ($this->add)()->get_data()['id'];
+
+    expect(array_map(
+        static fn (array $entry): array => [$entry['action'], $entry['entityId'], $entry['fieldName'], $entry['detail']],
+        $this->audit->entries
+    ))->toBe([
+        ['create', $id, 'all-fields', 'caller:Mary#10;result:Added as a telephone responder'],
+        ['message', $id, 'personal-email', 'caller:Mary#10;result:Privacy policy emailed'],
+    ]);
+});
+
+test('the mentor is told when no email went out', function (string $expected, callable $arrange) {
+    $arrange($this);
+
+    $response = ($this->add)();
+
+    expect($response->get_data()['email'])->toBe($expected)
+        ->and($this->members->findByEmail('nina@example.com'))->not->toBeNull()
+        ->and($this->audit->actions())->toBe(['create']);
+})->with([
+    'no active policy' => ['no_policy', function ($test) {
+        $test->policies->active = null;
+    }],
+    'mail refused'     => ['failed', function () {
+        WpState::$mailResult = false;
+    }],
+]);
+
+test('bad details are refused, field by field', function () {
+    $result = ($this->add)(['name' => ' ', 'email' => 'nope', 'mobile' => '123', 'preferred_contact' => 'Landline']);
+
+    expect(errorStatus($result))->toBe(422)
+        ->and(array_keys($result->get_error_data()['fields']))->toBe(['name', 'email', 'mobile', 'landline'])
+        ->and($this->audit->entries)->toBe([])
+        ->and(WpState::$mail)->toBe([]);
+});
+
+test('an email address already on record is refused, in any case', function () {
+    $result = ($this->add)(['email' => 'Stepper@Example.com']);
+
+    expect(errorStatus($result))->toBe(422)
+        ->and($result->get_error_data()['fields'])->toHaveKey('email')
+        ->and($this->members->count())->toBe(4);
+});
+
+test('an anonymous name already in use is refused, in any case', function () {
+    $result = ($this->add)(['name' => 'stan']);
+
+    expect(errorStatus($result))->toBe(422)
+        ->and($result->get_error_data()['fields'])->toHaveKey('name')
+        ->and($this->members->count())->toBe(4);
+});
+
+test('a failed save is reported and not audited', function () {
+    $this->members->writesFail = true;
+
+    expect(errorStatus(($this->add)()))->toBe(500)
+        ->and($this->audit->entries)->toBe([])
+        ->and(WpState::$mail)->toBe([]);
+});
+
+test('responders cannot be added without limit', function () {
+    for ($i = 0; $i < 20; $i++) {
+        ($this->add)(['name' => "Nina $i", 'email' => "nina$i@example.com"]);
+    }
+
+    expect(errorStatus(($this->add)()))->toBe(429);
+});
+
+// ── Certification ─────────────────────────────────────────────────────
+
+test('a mentor changes a certification, and it is audited', function () {
+    $result = $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'In Training']));
+
+    expect($result->get_data())->toBe(['certification' => 'In Training'])
+        ->and($this->members->findById(TRAINEE)->getResponderCertification())->toBe(ResponderCertification::InTraining)
+        ->and($this->audit->entries)->toBe([[
+            'action'     => 'update',
+            'entityType' => 'member',
+            'entityId'   => TRAINEE,
+            'fieldName'  => 'responder-certification',
+            'detail'     => 'caller:Mary#10;result:None to In Training',
+        ]]);
+});
+
+test('nobody is certified before accepting the privacy policy', function () {
+    $certify = fn () => $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'Certified']));
+
+    $refused = $certify();
+    expect(errorStatus($refused))->toBe(409)
+        ->and($refused->get_error_code())->toBe('reach_privacy_not_accepted')
+        ->and($this->audit->entries)->toBe([]);
+
+    $this->members->save(responder(TRAINEE, 'Anna', assignedMentor: MENTOR));
+    expect($certify()->get_data())->toBe(['certification' => 'Certified']);
+});
+
+test('somebody already certified is left alone, accepted or not', function () {
+    $this->members->save(responder(
+        PLAIN,
+        'Paul',
+        responderCertification: ResponderCertification::Certified,
+        gdprAccepted: false
+    ));
+
+    $result = $this->controller->certify(($this->request)(['id' => PLAIN, 'certification' => 'Certified']));
+
+    expect($result->get_data())->toBe(['certification' => 'Certified'])
+        ->and($this->audit->entries)->toBe([]);
+});
+
+test('a mentor who ends their own certification stops being one', function () {
+    $this->controller->certify(($this->request)(['id' => MENTOR, 'certification' => 'Pending']));
+    expect($this->members->findById(MENTOR)->isTelephoneMentor())->toBeFalse();
+
+    // And cannot sign in either, as a responder who is no longer certified.
+    ($this->as)('mary@example.com');
+    expect(errorStatus($this->controller->requireMentor(($this->request)())))->toBe(401);
+});
+
+test('a change that did not stick is reported and not audited', function (string $fault) {
+    $this->members->{$fault} = true;
+
+    $result = $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'Applied']));
+
+    expect(errorStatus($result))->toBe(500)
+        ->and($this->audit->entries)->toBe([]);
+})->with(['refused' => ['writesFail'], 'put back by another plugin' => ['writesAreIgnored']]);
+
+test('only a responder can be certified, and only to a real level', function (array $params, int $status) {
+    expect(errorStatus($this->controller->certify(($this->request)($params))))->toBe($status);
+})->with([
+    'not a responder' => [['id' => 20, 'certification' => 'Applied'], 404],
+    'no such level'   => [['id' => TRAINEE, 'certification' => 'Expert'], 400],
+]);
+
+// ── Sending the policy again ──────────────────────────────────────────
+
+test('a mentor can send the privacy email again', function () {
+    $result = $this->controller->sendPrivacyEmail(($this->request)(['id' => TRAINEE]));
+
+    expect($result->get_data())->toBe(['email' => 'sent'])
+        ->and(WpState::$mail[0]['to'])->toBe('anna@example.com')
+        ->and($this->audit->actions())->toBe(['message']);
+});
+
+test('there is nobody to send it to', function (int $id, int $status) {
+    $this->members->save(responder(TRAINEE, 'Anna', personalEmail: '', gdprAccepted: false));
+
+    expect(errorStatus($this->controller->sendPrivacyEmail(($this->request)(['id' => $id]))))->toBe($status)
+        ->and(WpState::$mail)->toBe([]);
+})->with(['already accepted' => [PLAIN, 409], 'no address' => [TRAINEE, 409], 'not a responder' => [20, 404]]);
+
+test('nobody is sent it more than three times an hour', function () {
+    $send = fn () => $this->controller->sendPrivacyEmail(($this->request)(['id' => TRAINEE]));
+    $send();
+    $send();
+    $send();
+
+    expect(errorStatus($send()))->toBe(429)
+        ->and(WpState::$mail)->toHaveCount(3);
+});
+
+// ── The audit log's side of it ────────────────────────────────────────
+
+test('Scrutiny can read every detail written here', function () {
+    $this->controller->index();
+    $this->controller->call(($this->request)(['id' => PLAIN]));
+    ($this->add)();
+    $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'Applied']));
+
+    foreach ($this->audit->entries as $entry) {
+        expect(AuditDetail::parseCallerDetail($entry['detail']))->not->toBeNull()
+            ->and(AuditDetail::parseCallerDetail($entry['detail'])[1])->toBe(MENTOR);
+    }
+});

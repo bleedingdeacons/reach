@@ -365,6 +365,7 @@
         <a href="#roles" class="nav-link">Roles &amp; Who Gets What</a>
         <a href="#responder-setup" class="nav-link">Making a Telephone Responder</a>
         <a href="#certification" class="nav-link">The Certification Stages</a>
+        <a href="#responder-mentors" class="nav-link">Mentors &amp; the Responders Page</a>
         <a href="#responder-signin" class="nav-link">How a Responder Signs In</a>
         <a href="#responder-shifts" class="nav-link">Shift Sign-Up</a>
         <a href="#responder-standdown" class="nav-link">Standing a Responder Down</a>
@@ -642,6 +643,38 @@
         stand somebody down.</p>
     </section>
 
+    <section id="responder-mentors">
+        <h2>Mentors &amp; the Responders Page</h2>
+        <p>Everyone signed in to Reach has a <strong>Responders</strong> button on the menu. It lists every
+        telephone responder, whatever their stage, with each name as a link that rings the number they prefer.
+        <strong>Assigned to me</strong> narrows it to the responders you mentor.</p>
+
+        <p>A <strong>responder mentor</strong> can also, from that page:</p>
+        <ul>
+            <li><strong>Add a responder.</strong> They start at <em>None</em>, with that mentor assigned to them.</li>
+            <li><strong>Change anyone's certification</strong>, including their own. Reach warns first if the
+            change will stop somebody signing in, or end their own mentoring.</li>
+            <li><strong>Resend the privacy email</strong> to somebody who has not accepted yet.</li>
+        </ul>
+
+        <p>To make somebody a mentor, tick <strong>Responder Mentor</strong> on their member record. It only
+        counts while they are a telephone responder <em>and</em> <strong>Certified</strong>: losing the
+        certification ends it. To give an existing responder a different mentor, change
+        <strong>Assigned Mentor</strong> on the responder's record; that is not done in Reach.</p>
+
+        <h3>Accepting the privacy policy</h3>
+        <p>A new responder is emailed the active privacy policy, with what is held about them and a personal link.
+        They accept by opening it and pressing <strong>I accept</strong>. The date, version and exact wording are
+        kept on their member record. The link lasts 30 days and works once.</p>
+
+        <div class="callout warning">
+            <span class="callout-icon">⚠️</span>
+            <div><strong>Nobody can be certified in Reach until they have accepted.</strong> Until then they are
+            listed as <em>Awaiting privacy acceptance</em>. If the site has no active privacy policy, no email is
+            sent and the mentor is told so. Anyone already certified keeps their certification.</div>
+        </div>
+    </section>
+
     <section id="responder-signin">
         <h2>How a Responder Signs In</h2>
         <p>There are no WordPress user accounts behind any of this. Reach proves who somebody is by their
@@ -831,6 +864,8 @@
             <li>Every member shown by the finder produces an <strong>audit entry naming the signed-in visitor
             who saw them</strong>, viewable in Scrutiny's audit log. So "who saw this member's mobile, and when"
             is always answerable.</li>
+            <li>The <strong>Responders</strong> page is audited too: each number listed or tapped, each responder
+            added, each certification changed, and each privacy email sent and accepted, with who did it.</li>
             <li>Recorded call attempts are audited the same way, with the outcome. The caller's free-text note is
             <strong>never</strong> written to the audit trail — it appears only on the call-attempt detail
             screen.</li>

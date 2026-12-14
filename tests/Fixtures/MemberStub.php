@@ -55,6 +55,9 @@ final class MemberStub extends UnityMemberStub
         string $mobileNumber = '',
         string $landlineNumber = '',
         PreferredContact $preferredContact = PreferredContact::Mobile,
+        bool $telephoneMentor = false,
+        int $assignedMentor = 0,
+        bool $gdprAccepted = true,
     ) {
         parent::__construct(
             id: $id,
@@ -69,9 +72,11 @@ final class MemberStub extends UnityMemberStub
             twelfthStepper: $twelfthStepper,
             telephoneResponder: $telephoneResponder,
             responderCertification: $responderCertification,
+            telephoneMentor: $telephoneMentor,
+            assignedMentor: $assignedMentor,
             area: $area,
             accepts: $accepts,
-            gdprAccepted: true,
+            gdprAccepted: $gdprAccepted,
         );
     }
 }

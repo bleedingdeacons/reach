@@ -17,7 +17,10 @@ use ReflectionClass;
 use RuntimeException;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Unity\Auth\Interfaces\PasswordCredentialRepository;
+use Unity\Members\Interfaces\MemberFactory;
 use Unity\Members\Interfaces\MemberRepository;
+use Unity\Members\Interfaces\MemberRevisor;
+use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyRepository;
 use Unity\Members\Interfaces\MemberViewFactory;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -25,7 +28,10 @@ use Reach\Tests\Fixtures\MemberStub;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use Unity\Testing\Doubles\InMemoryPasswordCredentialRepository;
 use Unity\Testing\Doubles\FakeContainer;
+use Reach\Tests\Fixtures\FakeMemberFactory;
+use Reach\Tests\Fixtures\FakeMemberRevisor;
 use Reach\Tests\Fixtures\FakeMemberViewFactory;
+use Reach\Tests\Fixtures\FakePrivacyPolicyRepository;
 use Scrutiny\Testing\Doubles\SpyAuditLogger;
 use Reach\Tests\Fixtures\WpdbStub;
 
@@ -53,6 +59,9 @@ function container(?MemberRepository $members = null): FakeContainer
         PasswordCredentialRepository::class => new InMemoryPasswordCredentialRepository(),
         AuditLogger::class         => new SpyAuditLogger(),
         MemberViewFactory::class   => new FakeMemberViewFactory(),
+        MemberFactory::class       => new FakeMemberFactory(),
+        MemberRevisor::class       => new FakeMemberRevisor(),
+        PrivacyPolicyRepository::class => new FakePrivacyPolicyRepository(),
     ]);
 }
 

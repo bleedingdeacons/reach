@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+use Reach\Responders\PrivacyInvitations;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCsrf;
 
@@ -44,6 +45,9 @@ final class PageRouter
     public const LOOKUP_SLUG = 'reach/lookup';
     public const RESET_SLUG = 'reach/reset';
     public const SET_PASSWORD_SLUG = 'reach/set-password';
+    public const RESPONDERS_SLUG = 'reach/responders';
+    public const NEW_RESPONDER_SLUG = 'reach/responders/new';
+    public const PRIVACY_SLUG = 'reach/privacy';
 
     /**
      * Every page this router serves, including the bare entry point.
@@ -52,18 +56,25 @@ final class PageRouter
     public const PAGES = [
         'index', 'signin', 'home', 'find', 'shifts',
         'request', 'lookup', 'reset', 'set-password',
+        'responders', 'new-responder', 'privacy',
     ];
 
     /**
      * The pages that require a valid Reach session. The password
      * set/reset pages are deliberately absent: a signed-out member must
      * be able to reach them, or a forgotten password is unrecoverable.
+     * So is the page for accepting the privacy policy: responders are
+     * asked to accept it before they are certified, and cannot sign in
+     * until they are.
      */
-    private const GATED_PAGES = ['home', 'find', 'shifts', 'request', 'lookup'];
+    private const GATED_PAGES = [
+        'home', 'find', 'shifts', 'request', 'lookup', 'responders', 'new-responder',
+    ];
 
     public function __construct(
         private readonly CurrentSession $session,
         private readonly SessionCsrf $csrf,
+        private readonly PrivacyInvitations $invitations,
     ) {
     }
 
@@ -115,6 +126,9 @@ final class PageRouter
         // signed-out member must be able to reach them to set/reset a password.
         add_rewrite_rule('^reach/reset/?$', 'index.php?' . self::QUERY_VAR . '=reset', 'top');
         add_rewrite_rule('^reach/set-password/?$', 'index.php?' . self::QUERY_VAR . '=set-password', 'top');
+        add_rewrite_rule('^reach/responders/?$', 'index.php?' . self::QUERY_VAR . '=responders', 'top');
+        add_rewrite_rule('^reach/responders/new/?$', 'index.php?' . self::QUERY_VAR . '=new-responder', 'top');
+        add_rewrite_rule('^reach/privacy/?$', 'index.php?' . self::QUERY_VAR . '=privacy', 'top');
     }
 
     /**
@@ -157,6 +171,10 @@ final class PageRouter
         // templates make no authenticated writes.
         $session = $this->session->get();
         $sessionToken = $session !== null ? $this->csrf->mint($session) : '';
+        // Decides what the responder pages offer. The REST endpoints check
+        // it again for themselves.
+        $isMentor = $this->session->member()?->isTelephoneMentor() ?? false;
+        $invitations = $this->invitations;
         require $template;
         exit;
     }
@@ -214,14 +232,17 @@ final class PageRouter
         }
 
         return match ($page) {
-            'signin'       => REACH_PLUGIN_DIR . 'templates/signin.php',
-            'home'         => REACH_PLUGIN_DIR . 'templates/home.php',
-            'shifts'       => REACH_PLUGIN_DIR . 'templates/shifts.php',
-            'request'      => REACH_PLUGIN_DIR . 'templates/request.php',
-            'reset'        => REACH_PLUGIN_DIR . 'templates/reset.php',
-            'set-password' => REACH_PLUGIN_DIR . 'templates/set-password.php',
-            'lookup'       => REACH_PLUGIN_DIR . 'templates/lookup.php',
-            default        => REACH_PLUGIN_DIR . 'templates/find.php',
+            'signin'        => REACH_PLUGIN_DIR . 'templates/signin.php',
+            'home'          => REACH_PLUGIN_DIR . 'templates/home.php',
+            'shifts'        => REACH_PLUGIN_DIR . 'templates/shifts.php',
+            'request'       => REACH_PLUGIN_DIR . 'templates/request.php',
+            'reset'         => REACH_PLUGIN_DIR . 'templates/reset.php',
+            'set-password'  => REACH_PLUGIN_DIR . 'templates/set-password.php',
+            'lookup'        => REACH_PLUGIN_DIR . 'templates/lookup.php',
+            'responders'    => REACH_PLUGIN_DIR . 'templates/responders.php',
+            'new-responder' => REACH_PLUGIN_DIR . 'templates/new-responder.php',
+            'privacy'       => REACH_PLUGIN_DIR . 'templates/privacy.php',
+            default         => REACH_PLUGIN_DIR . 'templates/find.php',
         };
     }
 

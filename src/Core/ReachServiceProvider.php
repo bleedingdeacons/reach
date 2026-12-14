@@ -35,19 +35,26 @@ use Reach\Frontend\PageRouter;
 use Reach\Geocoding\Geocoder;
 use Reach\Geocoding\PostcodesIoGeocoder;
 use Reach\Resolution\NearestMembersResolver;
+use Reach\Responders\PrivacyInvitationMailer;
+use Reach\Responders\PrivacyInvitations;
 use Reach\Rest\CallAttemptController;
 use Reach\Rest\CallRequestController;
 use Reach\Rest\NearestMembersController;
 use Reach\Rest\OAuthController;
 use Reach\Rest\PasswordAuthController;
+use Reach\Rest\PrivacyAcceptanceController;
+use Reach\Rest\RespondersController;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCookie;
 use Reach\Session\SessionCsrf;
 use Reach\Session\SessionRevocationList;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Unity\Core\Interfaces\Container;
+use Unity\Members\Interfaces\MemberFactory;
 use Unity\Members\Interfaces\MemberRepository;
+use Unity\Members\Interfaces\MemberRevisor;
 use Unity\Members\Interfaces\MemberViewFactory;
+use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyRepository;
 
 /**
  * Register Reach services into Unity's container.
@@ -208,10 +215,39 @@ final class ReachServiceProvider
             $c->get(RateLimiter::class),
         ));
 
+        // Telephone responders: the list, what mentors can do, and the
+        // emails asking responders to accept the privacy policy.
+        $container->register(PrivacyInvitationMailer::class, fn() => new PrivacyInvitationMailer());
+        $container->register(PrivacyInvitations::class, fn(ContainerInterface $c) => new PrivacyInvitations(
+            $c->get(MemberRepository::class),
+            $c->get(MemberRevisor::class),
+            $c->get(PrivacyPolicyRepository::class),
+            $c->get(PrivacyInvitationMailer::class),
+        ));
+        $container->register(RespondersController::class, fn(ContainerInterface $c) => new RespondersController(
+            $c->get(MemberRepository::class),
+            $c->get(MemberFactory::class),
+            $c->get(MemberRevisor::class),
+            $c->get(PrivacyInvitations::class),
+            $c->get(CurrentSession::class),
+            $c->get(SessionCsrf::class),
+            $c->get(RateLimiter::class),
+            $c->get(AuditLogger::class),
+        ));
+        $container->register(
+            PrivacyAcceptanceController::class,
+            fn(ContainerInterface $c) => new PrivacyAcceptanceController(
+                $c->get(PrivacyInvitations::class),
+                $c->get(RateLimiter::class),
+                $c->get(AuditLogger::class),
+            )
+        );
+
         // Frontend + admin.
         $container->register(PageRouter::class, fn(ContainerInterface $c) => new PageRouter(
             $c->get(CurrentSession::class),
             $c->get(SessionCsrf::class),
+            $c->get(PrivacyInvitations::class),
         ));
 
         $container->register(SettingsPage::class, fn(ContainerInterface $c) => new SettingsPage(

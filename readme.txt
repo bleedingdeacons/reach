@@ -25,6 +25,12 @@ Breaking: the push payload sent to Android handsets is now encrypted in full. A 
 
 == Changelog ==
 
+= 1.102.0 =
+* **Added: a Responders page.** Lists every telephone responder, with each name a link that rings them, and a filter for the ones assigned to you.
+* **Added: what responder mentors can do there.** Add a responder, change a certification, and resend the privacy email. All of it is recorded in Scrutiny with the mentor's name.
+* **Added: accepting the privacy policy by email.** A new responder is sent the active policy with a personal link, and cannot be certified in Reach until they accept it.
+* Needs the Unity, TSML for Unity and Scrutiny releases that came out with it.
+
 = 1.100.1 =
 * **Removed: Hand's server side.** Hand became Monitor, served by Sentinel's Monitor module, in October 2026, and nothing has used Reach's copy since. Gone: `reach_send_alert()` and the `reach/send_alert` action, the `reach/alert_dispatched` action, the `reach/v1/auth/device/*`, `reach/v1/alerts`, `reach/v1/members` and `reach/v1/committees` routes, the Hand devices and Send message admin screens, and the Hand push section of Settings. Use `sentinel_monitor_send_alert()` instead.
 * **Data removed on upgrade (schema 10).** Drops the `reach_devices`, `reach_alerts`, `reach_alert_acks`, `reach_alert_contacts` and `reach_alert_replies` tables, clears the Firebase service account and the iOS critical-alerts switch, takes the `reach_send_alerts` and `reach_manage_devices` capabilities back from every role, and unschedules the `reach_purge_alerts` sweep. Sentinel copied none of this data. It cannot be undone.
