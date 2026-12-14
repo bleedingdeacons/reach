@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 
 use Reach\CallAttempts\WpdbCallAttemptRepository;
 use Reach\CallRequests\WpdbCallRequestRepository;
-use Reach\Logger\HasLogger;
+use Unity\Logger\HasLogger;
 use WP_Role;
 use wpdb;
 

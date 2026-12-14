@@ -15,6 +15,7 @@ use Reach\Admin\MemberSearchPage;
 use Reach\Admin\SettingsPage;
 use Unity\Auth\Interfaces\PasswordCredentialRepository;
 use Reach\Core\ReachServiceProvider;
+use Reach\Core\RetiredHooks;
 use Reach\Core\Schema;
 use Reach\Frontend\PageRouter;
 use Reach\Rest\CallAttemptController;
@@ -46,24 +47,7 @@ use function is_admin;
  */
 class Plugin
 {
-    use \Reach\Logger\HasLogger;
-
-    /**
-     * Legacy WP-Cron hook that used to purge call requests past a
-     * retention window. Call requests are now durable history with no
-     * caller PII, so nothing schedules this any more; the name is kept
-     * only so init() and the deactivation hook can clear any event left
-     * scheduled by an earlier version.
-     */
-    public const PURGE_CRON_HOOK = 'reach_purge_call_requests';
-
-    /**
-     * Legacy WP-Cron hook that swept expired alerts for Hand, the handset
-     * app whose server side moved to Sentinel's Monitor module and is no
-     * longer in Reach. Kept only so init() and the deactivation hook can
-     * clear an event an earlier version left scheduled.
-     */
-    public const ALERT_PURGE_CRON_HOOK = 'reach_purge_alerts';
+    use \Unity\Logger\HasLogger;
 
     protected static function logChannel(): string
     {
@@ -115,12 +99,12 @@ class Plugin
         // the old daily retention purge is gone. Clear any event left
         // scheduled by an earlier version so upgraded installs stop
         // purging their request history.
-        if (wp_next_scheduled(self::PURGE_CRON_HOOK)) {
-            wp_clear_scheduled_hook(self::PURGE_CRON_HOOK);
+        if (wp_next_scheduled(RetiredHooks::PURGE_CALL_REQUESTS)) {
+            wp_clear_scheduled_hook(RetiredHooks::PURGE_CALL_REQUESTS);
         }
         // Likewise the alert sweep, which went with the rest of Hand.
-        if (wp_next_scheduled(self::ALERT_PURGE_CRON_HOOK)) {
-            wp_clear_scheduled_hook(self::ALERT_PURGE_CRON_HOOK);
+        if (wp_next_scheduled(RetiredHooks::PURGE_ALERTS)) {
+            wp_clear_scheduled_hook(RetiredHooks::PURGE_ALERTS);
         }
 
         // Everything under reach/v1 is per-member and authorised by the Reach

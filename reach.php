@@ -136,7 +136,7 @@ add_action('plugins_loaded', function () {
 
 // Activation: ensure Unity and Scrutiny are present.
 register_activation_hook(__FILE__, function () {
-    if (!function_exists('scrutiny')) {
+    if (!class_exists('Unity\\Plugin') || !function_exists('scrutiny')) {
         deactivate_plugins(plugin_basename(__FILE__));
         wp_die(
             esc_html__('Reach requires the Unity and Scrutiny plugins to be installed and activated. Scrutiny must be active to ensure GDPR audit logging of personal-data access.', 'reach'),
@@ -161,7 +161,7 @@ register_activation_hook(__FILE__, function () {
 
     // Requests are now durable history, so there is no retention purge to
     // schedule. Clear any purge event left by an earlier version.
-    wp_clear_scheduled_hook(\Reach\Plugin::PURGE_CRON_HOOK);
+    wp_clear_scheduled_hook(\Reach\Core\RetiredHooks::PURGE_CALL_REQUESTS);
 });
 
 // Self-deactivate if Scrutiny gets deactivated while Reach is active —
@@ -179,9 +179,9 @@ register_deactivation_hook(__FILE__, function () {
     flush_rewrite_rules();
 
     // Stop the retention purge from firing once Reach is inactive.
-    wp_clear_scheduled_hook(\Reach\Plugin::PURGE_CRON_HOOK);
+    wp_clear_scheduled_hook(\Reach\Core\RetiredHooks::PURGE_CALL_REQUESTS);
 
     // Likewise the alert sweep Hand used, should an earlier version have
     // left it scheduled.
-    wp_clear_scheduled_hook(\Reach\Plugin::ALERT_PURGE_CRON_HOOK);
+    wp_clear_scheduled_hook(\Reach\Core\RetiredHooks::PURGE_ALERTS);
 });
