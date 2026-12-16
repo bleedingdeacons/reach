@@ -4,32 +4,32 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "80bdb6d9ecd952ee0f7017d80d4a8d63",
+    "content-hash": "4498d601376d4ddc93565633106c17de",
     "packages": [
         {
             "name": "bleedingdeacons/guardian",
-            "version": "v1.3.0",
+            "version": "v1.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bleedingdeacons/guardian.git",
-                "reference": "7ec8d59fdd4da06fe84cf322ade72073a7aa06ed"
+                "reference": "909fa3a65192a4fdfb7288690116f13c9fd573af"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bleedingdeacons/guardian/zipball/7ec8d59fdd4da06fe84cf322ade72073a7aa06ed",
-                "reference": "7ec8d59fdd4da06fe84cf322ade72073a7aa06ed",
+                "url": "https://api.github.com/repos/bleedingdeacons/guardian/zipball/909fa3a65192a4fdfb7288690116f13c9fd573af",
+                "reference": "909fa3a65192a4fdfb7288690116f13c9fd573af",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
                 "ext-openssl": "*",
-                "php": ">=8.4"
+                "php": ">=8.5"
             },
             "require-dev": {
                 "bleedingdeacons/wp-mocks": "^3.0",
                 "mockery/mockery": "^1.4",
                 "pestphp/pest": "^5.2",
-                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan": "^2.3",
                 "phpunit/phpunit": "^13.0",
                 "squizlabs/php_codesniffer": "^4.0",
                 "szepeviktor/phpstan-wordpress": "^2.0"
@@ -86,27 +86,27 @@
             ],
             "description": "OAuth sign-in for the Bleeding Deacons suite: the Google, Microsoft, Facebook and Apple providers, ID-token verification, single-use sign-in state and the provider-credentials admin section, shared by Fellowship and Reach. A Composer library, not a WordPress plugin.",
             "support": {
-                "source": "https://github.com/bleedingdeacons/guardian/tree/v1.3.0",
+                "source": "https://github.com/bleedingdeacons/guardian/tree/v1.5.0",
                 "issues": "https://github.com/bleedingdeacons/guardian/issues"
             },
-            "time": "2026-11-24T18:09:05+00:00"
+            "time": "2026-12-16T04:56:02+00:00"
         },
         {
             "name": "bleedingdeacons/scribe",
-            "version": "v1.1.0",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bleedingdeacons/scribe.git",
-                "reference": "1d78c266dbe6b000058fc0fe85f340d704148071"
+                "reference": "efc4dc8d917528e93f2a3ba0444b4bdeca76ba5d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bleedingdeacons/scribe/zipball/1d78c266dbe6b000058fc0fe85f340d704148071",
-                "reference": "1d78c266dbe6b000058fc0fe85f340d704148071",
+                "url": "https://api.github.com/repos/bleedingdeacons/scribe/zipball/efc4dc8d917528e93f2a3ba0444b4bdeca76ba5d",
+                "reference": "efc4dc8d917528e93f2a3ba0444b4bdeca76ba5d",
                 "shasum": ""
             },
             "require": {
-                "php": ">=8.6"
+                "php": ">=8.5"
             },
             "require-dev": {
                 "pestphp/pest": "^5.2",
@@ -166,10 +166,10 @@
             ],
             "description": "The logging contract for the Bleeding Deacons suite: the Logger and LoggerProvider interfaces, the registry a logging plugin attaches to, the HasLogger trait every plugin logs through, and a PHP error log fallback. A Composer library, not a WordPress plugin.",
             "support": {
-                "source": "https://github.com/bleedingdeacons/scribe/tree/v1.1.0",
+                "source": "https://github.com/bleedingdeacons/scribe/tree/v1.2.0",
                 "issues": "https://github.com/bleedingdeacons/scribe/issues"
             },
-            "time": "2026-12-15T23:25:27+00:00"
+            "time": "2026-12-16T04:56:02+00:00"
         }
     ],
     "packages-dev": [
@@ -5039,7 +5039,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.6",
+        "php": ">=8.5",
         "ext-json": "*",
         "ext-mbstring": "*",
         "ext-openssl": "*"
