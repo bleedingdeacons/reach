@@ -42,7 +42,7 @@ use Unity\Members\Interfaces\MemberRepository;
  */
 final class NearestMembersResolver
 {
-    use \Reach\Logger\HasLogger;
+    use \Scribe\HasLogger;
 
     protected static function logChannel(): string
     {

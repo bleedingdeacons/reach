@@ -51,7 +51,7 @@ use Reach\Core\UserAgent;
  */
 final class PostcodesIoGeocoder implements Geocoder
 {
-    use \Reach\Logger\HasLogger;
+    use \Scribe\HasLogger;
 
     protected static function logChannel(): string
     {
