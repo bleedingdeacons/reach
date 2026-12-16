@@ -2,7 +2,7 @@
 Contributors: thebleedingdeacons
 Requires at least: 6.1
 Tested up to: 7.1.1
-Requires PHP: 8.6
+Requires PHP: 8.5
 Stable tag: 1.102.1
 Build date: 2026/12/16 00:35:23
 License: MIT (Modified)
