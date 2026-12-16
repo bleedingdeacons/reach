@@ -3,8 +3,8 @@ Contributors: thebleedingdeacons
 Requires at least: 6.1
 Tested up to: 7.1.1
 Requires PHP: 8.6
-Stable tag: 1.102.0
-Build date: 2026/12/14 10:01:25
+Stable tag: 1.102.1
+Build date: 2026/12/16 00:35:23
 License: MIT (Modified)
 
 Public-facing front end for finding 12th-step members. Email-verified sign-in via Google, Microsoft, or Apple, plus a mobile-first finder UI. Requires Unity and Scrutiny.
