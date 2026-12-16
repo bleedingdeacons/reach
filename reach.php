@@ -58,12 +58,12 @@ spl_autoload_register(function ($class) {
             require $file;
         }
     } catch (\Exception $e) {
-        function_exists('wp_log')
-            ? wp_log('reach')->error('Reach Autoloader Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('reach')->error('Reach Autoloader Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Reach Autoloader Error: ' . $e->getMessage());
     } catch (\Throwable $e) {
-        function_exists('wp_log')
-            ? wp_log('reach')->critical('Reach Autoloader Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('reach')->critical('Reach Autoloader Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Reach Autoloader Fatal Error: ' . $e->getMessage());
     }
 });
@@ -99,8 +99,8 @@ add_action('unity/loaded', function ($container) {
 
         do_action('reach/loaded', \Reach\Plugin::getContainer());
     } catch (\Exception $e) {
-        function_exists('wp_log')
-            ? wp_log('reach')->error('Reach Plugin Initialization Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('reach')->error('Reach Plugin Initialization Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Reach Plugin Initialization Error: ' . $e->getMessage());
 
         if (is_admin()) {
@@ -109,8 +109,8 @@ add_action('unity/loaded', function ($container) {
             });
         }
     } catch (\Throwable $e) {
-        function_exists('wp_log')
-            ? wp_log('reach')->critical('Reach Plugin Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('reach')->critical('Reach Plugin Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Reach Plugin Fatal Error: ' . $e->getMessage());
     }
 }, 10);

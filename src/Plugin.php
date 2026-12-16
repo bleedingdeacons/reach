@@ -46,7 +46,7 @@ use function is_admin;
  */
 class Plugin
 {
-    use \Reach\Logger\HasLogger;
+    use \Scribe\HasLogger;
 
     /**
      * Legacy WP-Cron hook that used to purge call requests past a
