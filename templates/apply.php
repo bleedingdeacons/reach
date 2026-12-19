@@ -9,14 +9,18 @@ if (!defined('ABSPATH')) {
 /**
  * Reach "Apply" page: ask to become a telephone responder.
  *
- * Public, reached from the sign-in page. Same conventions as
- * new-responder.php, and like it keeps no draft on the device.
+ * Public, reached from the sign-in page, and from the menu once signed in.
+ * Same conventions as new-responder.php, and like it keeps no draft on the
+ * device.
  *
+ * @var \Reach\Session\Session|null $session
  * @var array<int, string> $groups Group name by ID, in name order.
  */
 
 $applyUrl  = esc_url_raw(rest_url('reach/v1/applications'));
-$signInUrl = home_url('/reach/signin');
+// Back to whichever page they came from.
+$backUrl   = home_url($session !== null ? '/reach/home' : '/reach/signin');
+$backLabel = $session !== null ? 'Back to menu' : 'Back to sign in';
 ?><!DOCTYPE html>
 <html lang="<?php echo esc_attr(get_bloginfo('language')); ?>">
 <head>
@@ -30,7 +34,7 @@ $signInUrl = home_url('/reach/signin');
 <body class="reach-page reach-apply">
     <main class="reach-card">
         <header class="reach-header">
-            <a class="reach-back" href="<?php echo esc_url($signInUrl); ?>" aria-label="Back to sign in">&lt;</a>
+            <a class="reach-back" href="<?php echo esc_url($backUrl); ?>" aria-label="<?php echo esc_attr($backLabel); ?>">&lt;</a>
             <h1 class="reach-title">Apply</h1>
         </header>
 
@@ -72,7 +76,7 @@ $signInUrl = home_url('/reach/signin');
                 <p class="reach-notice__title">Thank you, we have your application</p>
                 <p class="reach-notice__body">If you were already on our records, your details there have not been changed.</p>
             </div>
-            <a class="reach-btn" href="<?php echo esc_url($signInUrl); ?>"><span>Back to sign in</span></a>
+            <a class="reach-btn" href="<?php echo esc_url($backUrl); ?>"><span><?php echo esc_html($backLabel); ?></span></a>
         </div>
     </main>
 

@@ -246,7 +246,7 @@ final class ReachServiceProvider
             )
         );
 
-        // Applying to be a telephone responder, from the sign-in page.
+        // Applying to be a telephone responder.
         $container->register(GroupChoices::class, fn(ContainerInterface $c) => new GroupChoices(
             $c->get(GroupRepository::class),
         ));

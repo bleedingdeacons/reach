@@ -30,7 +30,7 @@ use function register_rest_route;
 use function rest_ensure_response;
 
 /**
- * Somebody applying to be a telephone responder, from the sign-in page.
+ * Somebody applying to be a telephone responder, with the Apply form.
  *
  *   POST /reach/v1/applications { "name", "mobile", "email", "group" }
  *
@@ -230,7 +230,7 @@ final class ApplicationController
             AuditLogger::ENTITY_MEMBER,
             $member->getId(),
             $field,
-            Actor::detail(null, 'Applied from the sign-in page')
+            Actor::detail(null, 'Applied with the Apply form')
         );
     }
 }

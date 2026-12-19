@@ -30,6 +30,14 @@ test('the menu offers Responders to everyone', function () {
     expect(renderResponderPage('home', false))->toContain('/reach/responders"', '<span>Responders</span>');
 });
 
+test('the menu ends with Apply', function () {
+    $html = renderResponderPage('home', false);
+    preg_match('~<nav class="reach-menu">.*</nav>~s', $html, $menu);
+    preg_match_all('~<a [^>]*href="([^"]*)"~', $menu[0], $links);
+
+    expect(end($links[1]))->toEndWith('/reach/apply');
+});
+
 test('only a panellist is offered the buttons to add and certify', function () {
     expect(renderResponderPage('responders', true))
         ->toContain('/reach/responders/new"', 'id="reach-certify"', 'value="In Training"')

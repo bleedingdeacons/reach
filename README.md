@@ -26,7 +26,7 @@ Reach hooks into Unity on `unity/loaded` and uses Unity's `MemberRepository` to 
 | URL              | Purpose                                                                   |
 | ---------------- | ------------------------------------------------------------------------- |
 | `/reach/signin`  | OAuth buttons — Google, Microsoft, Facebook, Apple. No password, no account.  |
-| `/reach/apply`   | Apply to be a telephone responder. Public: reached from the Apply button on the sign-in page. |
+| `/reach/apply`   | Apply to be a telephone responder. Public: reached from the Apply button on the sign-in page and the menu. |
 | `/reach/find`    | Postcode/area input + gender filter + nearest members list + sign-out.    |
 | `/reach/responders` | Every telephone responder, as links to ring them. Panellists can add one, change a certification and resend the privacy email. |
 | `/reach/responders/new` | Add a responder. Panellists only. |
@@ -161,7 +161,7 @@ A **responder** is any member ticked Telephone Responder, whatever their certifi
 
 ### Applying
 
-**Apply** on the sign-in page asks for an anonymous name, mobile number, email address and home group. All four are required, and checked in the browser and again by the server. What happens depends on the email address:
+**Apply**, on the sign-in page and at the bottom of the menu, asks for an anonymous name, mobile number, email address and home group. All four are required, and checked in the browser and again by the server. What happens depends on the email address:
 
 | The email address belongs to | Result |
 | ---------------------------- | ------ |

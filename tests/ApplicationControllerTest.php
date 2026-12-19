@@ -8,6 +8,7 @@ use BleedingDeacons\WpMocks\WpState;
 use Reach\Core\RateLimiter;
 use Reach\Responders\GroupChoices;
 use Reach\Rest\ApplicationController;
+use Reach\Session\Session;
 use Reach\Tests\Fixtures\FakeMemberFactory;
 use Reach\Tests\Fixtures\FakeMemberRevisor;
 use Reach\Tests\Fixtures\MemberStub;
@@ -200,14 +201,34 @@ test('the route is public', function () {
 
 // ── The page ──────────────────────────────────────────────────────────
 
-test('the form lists the named groups in order', function () {
+/** @param array<int, string> $groups */
+function renderApplyPage(array $groups, ?Session $session): string
+{
     defined('REACH_PLUGIN_URL') || define('REACH_PLUGIN_URL', 'https://example.test/wp-content/plugins/reach/');
     defined('REACH_VERSION') || define('REACH_VERSION', '0.0.0-test');
 
-    $groups = $this->groups->all();
     ob_start();
-    require dirname(__DIR__) . '/templates/apply.php';
-    $html = (string) ob_get_clean();
+    try {
+        require dirname(__DIR__) . '/templates/apply.php';
+    } finally {
+        $html = (string) ob_get_clean();
+    }
+
+    return $html;
+}
+
+test('the form leads back to where they came from', function () {
+    expect(renderApplyPage([], null))
+        ->toContain('/reach/signin"', '<span>Back to sign in</span>')
+        ->not->toContain('/reach/home"')
+        ->and(renderApplyPage([], $this->sessionFor('mary@example.com')))
+        ->toContain('/reach/home"', '<span>Back to menu</span>')
+        ->not->toContain('/reach/signin"');
+});
+
+test('the form lists the named groups in order', function () {
+    $groups = $this->groups->all();
+    $html = renderApplyPage($groups, null);
 
     expect($groups)->toBe([8 => 'bedminster & Ashton', 7 => 'Southville'])
         ->and($html)->toContain(

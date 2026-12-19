@@ -27,6 +27,7 @@ $signOutUrl     = esc_url(rest_url('reach/v1/oauth/signout'));
 $signInUrl      = esc_url(home_url('/reach/signin'));
 $respondersUrl  = esc_url(home_url('/reach/responders'));
 $requestPageUrl = esc_url(home_url('/reach/request'));
+$applyUrl       = esc_url(home_url('/reach/apply'));
 $findMeetingUrl = esc_url('https://www.alcoholics-anonymous.org.uk/find-a-meeting/#form');
 $shiftsEnabled  = defined('TRUSTED_VERSION');
 ?><!DOCTYPE html>
@@ -66,6 +67,9 @@ $shiftsEnabled  = defined('TRUSTED_VERSION');
             </a>
             <a class="reach-btn" href="<?php echo $findMeetingUrl; ?>" target="_blank" rel="noopener noreferrer">
                 <span>Find Meeting</span>
+            </a>
+            <a class="reach-btn" href="<?php echo $applyUrl; ?>">
+                <span>Apply</span>
             </a>
         </nav>
 
