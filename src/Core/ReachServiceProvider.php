@@ -35,8 +35,10 @@ use Reach\Frontend\PageRouter;
 use Reach\Geocoding\Geocoder;
 use Reach\Geocoding\PostcodesIoGeocoder;
 use Reach\Resolution\NearestMembersResolver;
+use Reach\Responders\GroupChoices;
 use Reach\Responders\PrivacyInvitationMailer;
 use Reach\Responders\PrivacyInvitations;
+use Reach\Rest\ApplicationController;
 use Reach\Rest\CallAttemptController;
 use Reach\Rest\CallRequestController;
 use Reach\Rest\NearestMembersController;
@@ -50,6 +52,7 @@ use Reach\Session\SessionCsrf;
 use Reach\Session\SessionRevocationList;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Unity\Core\Interfaces\Container;
+use Unity\Groups\Interfaces\GroupRepository;
 use Unity\Members\Interfaces\MemberFactory;
 use Unity\Members\Interfaces\MemberRepository;
 use Unity\Members\Interfaces\MemberRevisor;
@@ -243,11 +246,25 @@ final class ReachServiceProvider
             )
         );
 
+        // Applying to be a telephone responder, from the sign-in page.
+        $container->register(GroupChoices::class, fn(ContainerInterface $c) => new GroupChoices(
+            $c->get(GroupRepository::class),
+        ));
+        $container->register(ApplicationController::class, fn(ContainerInterface $c) => new ApplicationController(
+            $c->get(MemberRepository::class),
+            $c->get(MemberFactory::class),
+            $c->get(MemberRevisor::class),
+            $c->get(GroupChoices::class),
+            $c->get(RateLimiter::class),
+            $c->get(AuditLogger::class),
+        ));
+
         // Frontend + admin.
         $container->register(PageRouter::class, fn(ContainerInterface $c) => new PageRouter(
             $c->get(CurrentSession::class),
             $c->get(SessionCsrf::class),
             $c->get(PrivacyInvitations::class),
+            $c->get(GroupChoices::class),
         ));
 
         $container->register(SettingsPage::class, fn(ContainerInterface $c) => new SettingsPage(

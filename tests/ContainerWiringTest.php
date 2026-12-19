@@ -25,6 +25,8 @@ use Unity\Members\Interfaces\MemberViewFactory;
 use WP_REST_Request;
 use WP_REST_Response;
 use Reach\Tests\Fixtures\MemberStub;
+use Unity\Groups\Interfaces\GroupRepository;
+use Unity\Testing\Doubles\InMemoryGroupRepository;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use Unity\Testing\Doubles\InMemoryPasswordCredentialRepository;
 use Unity\Testing\Doubles\FakeContainer;
@@ -62,6 +64,7 @@ function container(?MemberRepository $members = null): FakeContainer
         MemberFactory::class       => new FakeMemberFactory(),
         MemberRevisor::class       => new FakeMemberRevisor(),
         PrivacyPolicyRepository::class => new FakePrivacyPolicyRepository(),
+        GroupRepository::class => new InMemoryGroupRepository(),
     ]);
 }
 

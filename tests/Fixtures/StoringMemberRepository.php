@@ -41,6 +41,7 @@ final class StoringMemberRepository implements MemberRepository
             $member = (new FakeMemberFactory())->createNew(
                 id: $id,
                 anonymousName: $member->getAnonymousName(),
+                homeGroup: $member->getHomeGroup(),
                 personalEmail: $member->getPersonalEmail(),
                 mobileNumber: $member->getMobileNumber(),
                 landlineNumber: $member->getLandlineNumber(),
