@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Reach\Tests;
 
 use function Brain\Monkey\Functions\when;
+use Reach\Responders\GroupChoices;
 use Reach\Responders\PrivacyInvitationMailer;
 use Reach\Responders\PrivacyInvitations;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCookie;
 use Reach\Session\SessionCsrf;
 use Reach\Session\SessionRevocationList;
+use Unity\Testing\Doubles\InMemoryGroupRepository;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use Reach\Frontend\PageRouter;
 use Reach\Tests\Fixtures\FakeMemberRevisor;
@@ -52,6 +54,7 @@ function router(): PageRouter
             new FakePrivacyPolicyRepository(),
             new PrivacyInvitationMailer(),
         ),
+        new GroupChoices(new InMemoryGroupRepository()),
     );
 }
 
@@ -77,6 +80,7 @@ test('the responder and privacy page slugs', function () {
     $this->assertSame('reach/responders', PageRouter::RESPONDERS_SLUG);
     $this->assertSame('reach/responders/new', PageRouter::NEW_RESPONDER_SLUG);
     $this->assertSame('reach/privacy', PageRouter::PRIVACY_SLUG);
+    $this->assertSame('reach/apply', PageRouter::APPLY_SLUG);
 });
 
 test('password support page slugs', function () {
@@ -135,6 +139,7 @@ dataset('publicPages', function (): array {
         'reset'        => ['reset'],
         'set-password' => ['set-password'],
         'privacy'      => ['privacy'],
+        'apply'        => ['apply'],
     ];
 });
 

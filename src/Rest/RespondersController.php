@@ -33,19 +33,19 @@ use function register_rest_route;
 use function rest_ensure_response;
 
 /**
- * The telephone responders, and what a mentor may do for them.
+ * The telephone responders, and what a panellist may do for them.
  *
  * Endpoints
  * ---------
  *   GET  /reach/v1/responders                      everyone signed in
  *   POST /reach/v1/responders/{id}/call            everyone signed in
- *   POST /reach/v1/responders                      mentors
- *   POST /reach/v1/responders/{id}/certification   mentors
- *   POST /reach/v1/responders/{id}/privacy-email   mentors
+ *   POST /reach/v1/responders                      panellists
+ *   POST /reach/v1/responders/{id}/certification   panellists
+ *   POST /reach/v1/responders/{id}/privacy-email   panellists
  *
  * A responder is any member ticked as one, at any stage of training. Whether
- * the viewer is a mentor is read from their member record on each request, so
- * a mentor who loses the role loses these actions at once. Hiding the buttons
+ * the viewer is a panellist is read from their member record on each request, so
+ * a panellist who loses the role loses these actions at once. Hiding the buttons
  * is a courtesy; the refusal here is the rule.
  *
  * Certification has to be written from a REST request. Scrutiny puts back the
@@ -115,7 +115,7 @@ final class RespondersController
         register_rest_route(self::NAMESPACE, '/responders', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'create'],
-            'permission_callback' => [$this, 'requireMentor'],
+            'permission_callback' => [$this, 'requirePanellist'],
             'args'                => [
                 'name'              => $text,
                 'email'             => $text,
@@ -135,7 +135,7 @@ final class RespondersController
         register_rest_route(self::NAMESPACE, '/responders/(?P<id>\d+)/certification', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'certify'],
-            'permission_callback' => [$this, 'requireMentor'],
+            'permission_callback' => [$this, 'requirePanellist'],
             'args'                => [
                 'id'            => $id,
                 'certification' => [
@@ -151,7 +151,7 @@ final class RespondersController
         register_rest_route(self::NAMESPACE, '/responders/(?P<id>\d+)/privacy-email', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'sendPrivacyEmail'],
-            'permission_callback' => [$this, 'requireMentor'],
+            'permission_callback' => [$this, 'requirePanellist'],
             'args'                => ['id' => $id],
         ]);
     }
@@ -176,15 +176,15 @@ final class RespondersController
         return true;
     }
 
-    public function requireMentor(WP_REST_Request $request): bool|WP_Error
+    public function requirePanellist(WP_REST_Request $request): bool|WP_Error
     {
         $allowed = $this->requireSession($request);
         if ($allowed !== true) {
             return $allowed;
         }
 
-        if (!$this->viewer()->isTelephoneMentor()) {
-            return new WP_Error('reach_not_a_mentor', 'Only responder mentors can do that.', ['status' => 403]);
+        if (!$this->viewer()->isTelephonePanellist()) {
+            return new WP_Error('reach_not_a_panellist', 'Only responder panellists can do that.', ['status' => 403]);
         }
 
         return true;
@@ -203,9 +203,9 @@ final class RespondersController
             $b->getAnonymousName()
         ));
 
-        $isMentor = $viewer->isTelephoneMentor();
+        $isPanellist = $viewer->isTelephonePanellist();
         $assigned = array_count_values(array_map(
-            static fn (Member $member): int => $member->getAssignedMentor(),
+            static fn (Member $member): int => $member->getAssignedPanellist(),
             $responders
         ));
         $rows = [];
@@ -229,12 +229,12 @@ final class RespondersController
                 'number'           => $number,
                 'certification'    => $member->getResponderCertification()->value,
                 'privacy_accepted' => $member->isGdprAccepted(),
-                'mine'             => $member->getAssignedMentor() === $viewer->getId(),
+                'mine'             => $member->getAssignedPanellist() === $viewer->getId(),
             ];
 
-            if ($isMentor) {
-                // What a mentor is warned of before ending a certification.
-                $row['is_mentor']       = $member->isTelephoneMentor();
+            if ($isPanellist) {
+                // What a panellist is warned of before ending a certification.
+                $row['is_panellist']       = $member->isTelephonePanellist();
                 $row['assigned_count']  = $assigned[$member->getId()] ?? 0;
                 $row['twelfth_stepper'] = $member->isTwelfthStepper();
             }
@@ -242,7 +242,7 @@ final class RespondersController
             $rows[] = $row;
         }
 
-        return rest_ensure_response(['mentor' => $isMentor, 'responders' => $rows]);
+        return rest_ensure_response(['panellist' => $isPanellist, 'responders' => $rows]);
     }
 
     /** Record that the viewer tapped a responder's number. */
@@ -315,7 +315,7 @@ final class RespondersController
             landlineNumber: $details->landline,
             preferredContact: $details->preferredContact,
             telephoneResponder: true,
-            assignedMentor: $viewer->getId(),
+            assignedPanellist: $viewer->getId(),
         ));
         $member = $saved ? $this->memberWithEmail($details->email) : null;
 

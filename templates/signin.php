@@ -49,6 +49,7 @@ $homeUrl       = esc_url(home_url('/reach/home'));
 // OAuth providers set up is still usable rather than a dead end.
 $loginUrl              = esc_url(rest_url('reach/v1/auth/login'));
 $resetPageUrl          = esc_url(home_url('/reach/reset'));
+$applyPageUrl          = home_url('/reach/apply');
 $anyProviderConfigured = $googleConfigured || $microsoftConfigured || $appleConfigured || $facebookConfigured;
 
 // Friendly sign-in notices. When the OAuth callback can prove who you
@@ -235,6 +236,11 @@ $reachBlocking = $reachNotice !== null && $reachErrorCode === 'not_eligible';
         <p class="reach-signin__reset">
             <a id="reach-reset-link" href="<?php echo $resetPageUrl; ?>">Forgot or set your password?</a>
         </p>
+
+        <div class="reach-signin__apply">
+            <p class="reach-hint">Not a telephone responder yet?</p>
+            <a class="reach-btn" id="reach-apply-link" href="<?php echo esc_url($applyPageUrl); ?>"><span>Apply</span></a>
+        </div>
 
         <p class="reach-fineprint">By signing in you agree to be temporarily identified by your email.</p>
         <?php endif; ?>

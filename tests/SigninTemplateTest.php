@@ -38,6 +38,11 @@ function renderSigninForIphone(): string
     return $html;
 }
 
+test('the sign-in page has an Apply button leading to the form', function () {
+    expect(renderSigninForIphone())
+        ->toContain('id="reach-apply-link"', '/reach/apply"');
+});
+
 test('apple returns to the site\'s own sign-in url, subdirectory included', function () {
     Functions\when('home_url')->alias(
         static fn (string $path = ''): string => 'https://example.test/amber/' . ltrim($path, '/')

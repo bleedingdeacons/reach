@@ -28,12 +28,12 @@ use WP_REST_Request;
 /**
  * Tests for {@see RespondersController}.
  *
- * Three people sign in across these tests: a mentor, a certified responder who
+ * Three people sign in across these tests: a panellist, a certified responder who
  * is not one, and a 12th-stepper. What matters is that only the first can
  * change anything, and that whatever anyone does is audited in their name.
  */
 
-const MENTOR = 10;
+const PANELLIST = 10;
 const PLAIN = 11;
 const TRAINEE = 12;
 
@@ -57,13 +57,13 @@ beforeEach(function () {
 
     $this->members = new StoringMemberRepository([
         responder(
-            MENTOR,
+            PANELLIST,
             'Mary',
             responderCertification: ResponderCertification::Certified,
-            telephoneMentor: true
+            telephonePanellist: true
         ),
         responder(PLAIN, 'Paul', responderCertification: ResponderCertification::Certified),
-        responder(TRAINEE, 'Anna', assignedMentor: MENTOR, gdprAccepted: false),
+        responder(TRAINEE, 'Anna', assignedPanellist: PANELLIST, gdprAccepted: false),
         new MemberStub('stepper@example.com', true, false, 20, anonymousName: 'Stan', mobileNumber: '07700 900020'),
     ]);
     $this->policies = new FakePrivacyPolicyRepository(FakePrivacyPolicyRepository::policy('<p>We keep it safe.</p>'));
@@ -125,17 +125,17 @@ test('nobody gets in without signing in', function () {
     $request = ($this->request)();
 
     expect(errorStatus($this->controller->requireSession($request)))->toBe(401)
-        ->and(errorStatus($this->controller->requireMentor($request)))->toBe(401);
+        ->and(errorStatus($this->controller->requirePanellist($request)))->toBe(401);
 });
 
 test('a request without the session token is refused', function () {
     expect(errorStatus($this->controller->requireSession(new WP_REST_Request())))->toBe(403)
-        ->and(errorStatus($this->controller->requireMentor(new WP_REST_Request())))->toBe(403);
+        ->and(errorStatus($this->controller->requirePanellist(new WP_REST_Request())))->toBe(403);
 });
 
-test('a mentor passes both checks', function () {
+test('a panellist passes both checks', function () {
     expect($this->controller->requireSession(($this->request)()))->toBeTrue()
-        ->and($this->controller->requireMentor(($this->request)()))->toBeTrue();
+        ->and($this->controller->requirePanellist(($this->request)()))->toBeTrue();
 });
 
 test('anyone else may look but not change', function (string $email) {
@@ -143,15 +143,15 @@ test('anyone else may look but not change', function (string $email) {
 
     expect($this->controller->requireSession(($this->request)()))->toBeTrue();
 
-    $refused = $this->controller->requireMentor(($this->request)());
+    $refused = $this->controller->requirePanellist(($this->request)());
     expect(errorStatus($refused))->toBe(403)
-        ->and($refused->get_error_code())->toBe('reach_not_a_mentor');
+        ->and($refused->get_error_code())->toBe('reach_not_a_panellist');
 })->with([
     'a certified responder' => ['paul@example.com'],
     'a 12th-stepper'        => ['stepper@example.com'],
 ]);
 
-test('every route that changes a responder is for mentors', function () {
+test('every route that changes a responder is for panellists', function () {
     WpState::$restRoutes = [];
     $this->controller->registerRoutes();
 
@@ -162,10 +162,10 @@ test('every route that changes a responder is for mentors', function () {
 
     expect($checks)->toBe([
         'GET /responders'                               => 'requireSession',
-        'POST /responders'                              => 'requireMentor',
+        'POST /responders'                              => 'requirePanellist',
         'POST /responders/(?P<id>\d+)/call'             => 'requireSession',
-        'POST /responders/(?P<id>\d+)/certification'    => 'requireMentor',
-        'POST /responders/(?P<id>\d+)/privacy-email'    => 'requireMentor',
+        'POST /responders/(?P<id>\d+)/certification'    => 'requirePanellist',
+        'POST /responders/(?P<id>\d+)/privacy-email'    => 'requirePanellist',
     ]);
 });
 
@@ -175,7 +175,7 @@ test('the list is every telephone responder, in name order', function () {
     $data = $this->controller->index()->get_data();
 
     expect(array_column($data['responders'], 'name'))->toBe(['Anna', 'Mary', 'Paul'])
-        ->and($data['mentor'])->toBeTrue()
+        ->and($data['panellist'])->toBeTrue()
         ->and($data['responders'][0])->toBe([
             'id'               => TRAINEE,
             'name'             => 'Anna',
@@ -183,27 +183,27 @@ test('the list is every telephone responder, in name order', function () {
             'certification'    => 'None',
             'privacy_accepted' => false,
             'mine'             => true,
-            'is_mentor'        => false,
+            'is_panellist'        => false,
             'assigned_count'   => 0,
             'twelfth_stepper'  => false,
         ])
-        ->and($data['responders'][1]['is_mentor'])->toBeTrue()
+        ->and($data['responders'][1]['is_panellist'])->toBeTrue()
         ->and($data['responders'][1]['assigned_count'])->toBe(1);
 });
 
-test('what only mentors need is left out for everyone else', function () {
+test('what only panellists need is left out for everyone else', function () {
     ($this->as)('stepper@example.com');
 
     $data = $this->controller->index()->get_data();
 
-    expect($data['mentor'])->toBeFalse()
-        ->and($data['responders'][0])->not->toHaveKeys(['is_mentor', 'assigned_count', 'twelfth_stepper'])
+    expect($data['panellist'])->toBeFalse()
+        ->and($data['responders'][0])->not->toHaveKeys(['is_panellist', 'assigned_count', 'twelfth_stepper'])
         ->and(array_column($data['responders'], 'mine'))->toBe([false, false, false]);
 });
 
 test('each number shown is audited in the viewer\'s name', function () {
     $this->members = new StoringMemberRepository([
-        $this->members->findById(MENTOR),
+        $this->members->findById(PANELLIST),
         responder(30, 'Lena', landlineNumber: '0117 496 0123', preferredContact: PreferredContact::Landline),
         responder(31, 'Nora', mobileNumber: ''),
         responder(32, 'Olga', mobileNumber: '', landlineNumber: '0117 496 0456'),
@@ -225,7 +225,7 @@ test('each number shown is audited in the viewer\'s name', function () {
             $this->audit->entries
         ))->toBe([
             ['view', 30, 'landline-number', 'caller:Mary#10'],
-            ['view', MENTOR, 'mobile-number', 'caller:Mary#10'],
+            ['view', PANELLIST, 'mobile-number', 'caller:Mary#10'],
             ['view', 32, 'landline-number', 'caller:Mary#10'],
         ]);
 });
@@ -272,7 +272,7 @@ test('a new responder is uncertified, and assigned to whoever added them', funct
         ->and($response->get_data())->toBe(['id' => $member->getId(), 'name' => 'Nina', 'email' => 'sent'])
         ->and($member->isTelephoneResponder())->toBeTrue()
         ->and($member->getResponderCertification())->toBe(ResponderCertification::None)
-        ->and($member->getAssignedMentor())->toBe(MENTOR)
+        ->and($member->getAssignedPanellist())->toBe(PANELLIST)
         ->and($member->isGdprAccepted())->toBeFalse()
         ->and($member->isTwelfthStepper())->toBeFalse()
         ->and($member->getMobileNumber())->toBe('07700 900123')
@@ -291,7 +291,7 @@ test('adding and emailing a responder are both audited', function () {
     ]);
 });
 
-test('the mentor is told when no email went out', function (string $expected, callable $arrange) {
+test('the panellist is told when no email went out', function (string $expected, callable $arrange) {
     $arrange($this);
 
     $response = ($this->add)();
@@ -351,7 +351,7 @@ test('responders cannot be added without limit', function () {
 
 // ── Certification ─────────────────────────────────────────────────────
 
-test('a mentor changes a certification, and it is audited', function () {
+test('a panellist changes a certification, and it is audited', function () {
     $result = $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'In Training']));
 
     expect($result->get_data())->toBe(['certification' => 'In Training'])
@@ -373,7 +373,7 @@ test('nobody is certified before accepting the privacy policy', function () {
         ->and($refused->get_error_code())->toBe('reach_privacy_not_accepted')
         ->and($this->audit->entries)->toBe([]);
 
-    $this->members->save(responder(TRAINEE, 'Anna', assignedMentor: MENTOR));
+    $this->members->save(responder(TRAINEE, 'Anna', assignedPanellist: PANELLIST));
     expect($certify()->get_data())->toBe(['certification' => 'Certified']);
 });
 
@@ -391,13 +391,13 @@ test('somebody already certified is left alone, accepted or not', function () {
         ->and($this->audit->entries)->toBe([]);
 });
 
-test('a mentor who ends their own certification stops being one', function () {
-    $this->controller->certify(($this->request)(['id' => MENTOR, 'certification' => 'Pending']));
-    expect($this->members->findById(MENTOR)->isTelephoneMentor())->toBeFalse();
+test('a panellist who ends their own certification stops being one', function () {
+    $this->controller->certify(($this->request)(['id' => PANELLIST, 'certification' => 'Pending']));
+    expect($this->members->findById(PANELLIST)->isTelephonePanellist())->toBeFalse();
 
     // And cannot sign in either, as a responder who is no longer certified.
     ($this->as)('mary@example.com');
-    expect(errorStatus($this->controller->requireMentor(($this->request)())))->toBe(401);
+    expect(errorStatus($this->controller->requirePanellist(($this->request)())))->toBe(401);
 });
 
 test('a change that did not stick is reported and not audited', function (string $fault) {
@@ -418,7 +418,7 @@ test('only a responder can be certified, and only to a real level', function (ar
 
 // ── Sending the policy again ──────────────────────────────────────────
 
-test('a mentor can send the privacy email again', function () {
+test('a panellist can send the privacy email again', function () {
     $result = $this->controller->sendPrivacyEmail(($this->request)(['id' => TRAINEE]));
 
     expect($result->get_data())->toBe(['email' => 'sent'])
@@ -453,6 +453,6 @@ test('Scrutiny can read every detail written here', function () {
 
     foreach ($this->audit->entries as $entry) {
         expect(AuditDetail::parseCallerDetail($entry['detail']))->not->toBeNull()
-            ->and(AuditDetail::parseCallerDetail($entry['detail'])[1])->toBe(MENTOR);
+            ->and(AuditDetail::parseCallerDetail($entry['detail'])[1])->toBe(PANELLIST);
     }
 });

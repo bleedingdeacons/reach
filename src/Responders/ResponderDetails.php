@@ -14,15 +14,15 @@ use function apply_filters;
 use function is_email;
 
 /**
- * What a mentor typed to add a responder, checked.
+ * What a panellist typed to add a responder, checked.
  *
  * The browser checks the same things first, for the sake of a quick answer;
  * this is the check that counts.
  */
 final class ResponderDetails
 {
-    private const NAME_MAX = 100;
-    private const EMAIL_MAX = 254;
+    public const NAME_MAX = 100;
+    public const EMAIL_MAX = 254;
 
     private function __construct(
         public readonly string $name,
@@ -88,7 +88,7 @@ final class ResponderDetails
      * added here does not go through. Its filter is asked too, so a site that
      * has changed the list there has changed it here.
      */
-    private static function isIntergroupAddress(string $email): bool
+    public static function isIntergroupAddress(string $email): bool
     {
         $domains = apply_filters('amber_intergroup_email_domains', ['aa-bristol.org']);
 
@@ -106,7 +106,7 @@ final class ResponderDetails
      * Ten to fifteen digits, allowing for the ways people space them out.
      * Fifteen is the longest an international number can be.
      */
-    private static function isPhoneNumber(string $value): bool
+    public static function isPhoneNumber(string $value): bool
     {
         if (preg_match('/^\+?[0-9 ().-]+$/', $value) !== 1) {
             return false;

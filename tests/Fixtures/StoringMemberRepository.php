@@ -41,6 +41,7 @@ final class StoringMemberRepository implements MemberRepository
             $member = (new FakeMemberFactory())->createNew(
                 id: $id,
                 anonymousName: $member->getAnonymousName(),
+                homeGroup: $member->getHomeGroup(),
                 personalEmail: $member->getPersonalEmail(),
                 mobileNumber: $member->getMobileNumber(),
                 landlineNumber: $member->getLandlineNumber(),
@@ -48,8 +49,8 @@ final class StoringMemberRepository implements MemberRepository
                 twelfthStepper: $member->isTwelfthStepper(),
                 telephoneResponder: $member->isTelephoneResponder(),
                 responderCertification: $member->getResponderCertification(),
-                telephoneMentor: $member->isTelephoneMentor(),
-                assignedMentor: $member->getAssignedMentor(),
+                telephonePanellist: $member->isTelephonePanellist(),
+                assignedPanellist: $member->getAssignedPanellist(),
                 gdprAccepted: $member->isGdprAccepted(),
             );
             $this->inner = new InMemoryMemberRepository([...$this->inner->findAll(), $member]);

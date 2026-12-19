@@ -497,6 +497,10 @@ html, body {
     font-size: calc(14px * var(--ts));
 }
 .reach-signin__reset a { color: var(--m3-primary); }
+.reach-signin__apply {
+    text-align: center;
+    margin: 0 0 20px;
+}
 
 /* "or" separator: a centred label with a hairline rule either side. */
 .reach-divider {
@@ -1270,6 +1274,24 @@ a.reach-responder__name:focus-visible {
 }
 .reach-field-error:empty { display: none; }
 .reach-input[aria-invalid="true"] { border-color: var(--m3-error); }
+
+/* .reach-input drops the browser's arrow, which a drop-down needs. Drawn in
+   the text colour, so it follows the dark theme. */
+.reach-select {
+    padding-right: 40px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, currentColor 50%),
+        linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 20px center, right 14px center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.reach-select option {
+    background: var(--m3-surface);
+    color: var(--m3-on-surface);
+}
 
 /* The privacy policy, as written in WordPress's editor. */
 .reach-policy {

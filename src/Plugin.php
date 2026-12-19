@@ -17,6 +17,7 @@ use Unity\Auth\Interfaces\PasswordCredentialRepository;
 use Reach\Core\ReachServiceProvider;
 use Reach\Core\Schema;
 use Reach\Frontend\PageRouter;
+use Reach\Rest\ApplicationController;
 use Reach\Rest\CallAttemptController;
 use Reach\Rest\CallRequestController;
 use Reach\Rest\NearestMembersController;
@@ -110,6 +111,7 @@ class Plugin
         self::$container->get(CallRequestController::class)->register();
         self::$container->get(RespondersController::class)->register();
         self::$container->get(PrivacyAcceptanceController::class)->register();
+        self::$container->get(ApplicationController::class)->register();
 
         // Call requests are now durable history holding no caller PII, so
         // the old daily retention purge is gone. Clear any event left

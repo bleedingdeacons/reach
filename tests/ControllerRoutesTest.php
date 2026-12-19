@@ -6,6 +6,7 @@ namespace Reach\Tests;
 
 use BleedingDeacons\WpMocks\WpState;
 use Reach\Core\ReachServiceProvider;
+use Reach\Rest\ApplicationController;
 use Reach\Rest\CallAttemptController;
 use Reach\Rest\CallRequestController;
 use Reach\Rest\NearestMembersController;
@@ -28,6 +29,8 @@ use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use Reach\Tests\Fixtures\MemberStub;
+use Unity\Groups\Interfaces\GroupRepository;
+use Unity\Testing\Doubles\InMemoryGroupRepository;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use Unity\Testing\Doubles\InMemoryPasswordCredentialRepository;
 use Unity\Testing\Doubles\FakeContainer;
@@ -89,6 +92,7 @@ beforeEach(function () {
         MemberFactory::class       => new FakeMemberFactory(),
         MemberRevisor::class       => new FakeMemberRevisor(),
         PrivacyPolicyRepository::class => new FakePrivacyPolicyRepository(),
+        GroupRepository::class => new InMemoryGroupRepository(),
         // Unity registers the password store into this same container
         // in production; Reach no longer binds one of its own.
         PasswordCredentialRepository::class => new InMemoryPasswordCredentialRepository(),
@@ -106,6 +110,7 @@ test('every controller registers routes and argument callbacks hold', function (
         CallRequestController::class,
         RespondersController::class,
         PrivacyAcceptanceController::class,
+        ApplicationController::class,
         ] as $class
     ) {
         $this->container->get($class)->register();

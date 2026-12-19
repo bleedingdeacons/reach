@@ -3,7 +3,7 @@ parameters:
 		-
 			message: '#^Constant REACH_PLUGIN_DIR not found\.$#'
 			identifier: constant.notFound
-			count: 11
+			count: 12
 			path: src/Frontend/PageRouter.php
 
 		-

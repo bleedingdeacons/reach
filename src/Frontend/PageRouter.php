@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+use Reach\Responders\GroupChoices;
 use Reach\Responders\PrivacyInvitations;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCsrf;
@@ -48,6 +49,7 @@ final class PageRouter
     public const RESPONDERS_SLUG = 'reach/responders';
     public const NEW_RESPONDER_SLUG = 'reach/responders/new';
     public const PRIVACY_SLUG = 'reach/privacy';
+    public const APPLY_SLUG = 'reach/apply';
 
     /**
      * Every page this router serves, including the bare entry point.
@@ -56,7 +58,7 @@ final class PageRouter
     public const PAGES = [
         'index', 'signin', 'home', 'find', 'shifts',
         'request', 'lookup', 'reset', 'set-password',
-        'responders', 'new-responder', 'privacy',
+        'responders', 'new-responder', 'privacy', 'apply',
     ];
 
     /**
@@ -65,7 +67,7 @@ final class PageRouter
      * be able to reach them, or a forgotten password is unrecoverable.
      * So is the page for accepting the privacy policy: responders are
      * asked to accept it before they are certified, and cannot sign in
-     * until they are.
+     * until they are. And so is the page for applying to be one.
      */
     private const GATED_PAGES = [
         'home', 'find', 'shifts', 'request', 'lookup', 'responders', 'new-responder',
@@ -75,6 +77,7 @@ final class PageRouter
         private readonly CurrentSession $session,
         private readonly SessionCsrf $csrf,
         private readonly PrivacyInvitations $invitations,
+        private readonly GroupChoices $groupChoices,
     ) {
     }
 
@@ -129,6 +132,7 @@ final class PageRouter
         add_rewrite_rule('^reach/responders/?$', 'index.php?' . self::QUERY_VAR . '=responders', 'top');
         add_rewrite_rule('^reach/responders/new/?$', 'index.php?' . self::QUERY_VAR . '=new-responder', 'top');
         add_rewrite_rule('^reach/privacy/?$', 'index.php?' . self::QUERY_VAR . '=privacy', 'top');
+        add_rewrite_rule('^reach/apply/?$', 'index.php?' . self::QUERY_VAR . '=apply', 'top');
     }
 
     /**
@@ -173,8 +177,10 @@ final class PageRouter
         $sessionToken = $session !== null ? $this->csrf->mint($session) : '';
         // Decides what the responder pages offer. The REST endpoints check
         // it again for themselves.
-        $isMentor = $this->session->member()?->isTelephoneMentor() ?? false;
+        $isPanellist = $this->session->member()?->isTelephonePanellist() ?? false;
         $invitations = $this->invitations;
+        // Only the Apply page lists them, and reading them all is not free.
+        $groups = $page === 'apply' ? $this->groupChoices->all() : [];
         require $template;
         exit;
     }
@@ -242,6 +248,7 @@ final class PageRouter
             'responders'    => REACH_PLUGIN_DIR . 'templates/responders.php',
             'new-responder' => REACH_PLUGIN_DIR . 'templates/new-responder.php',
             'privacy'       => REACH_PLUGIN_DIR . 'templates/privacy.php',
+            'apply'         => REACH_PLUGIN_DIR . 'templates/apply.php',
             default         => REACH_PLUGIN_DIR . 'templates/find.php',
         };
     }

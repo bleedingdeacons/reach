@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Reach "Add a responder" page, for responder mentors.
+ * Reach "Add a responder" page, for responder panellists.
  *
  * Standalone shell, same conventions as request.php. Unlike that page it
  * keeps no draft on the device: what is typed here is somebody else's
@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
  *
  * @var \Reach\Session\Session|null $session
  * @var string $sessionToken
- * @var bool $isMentor
+ * @var bool $isPanellist
  */
 
 $email         = $session !== null ? $session->email : '';
@@ -40,13 +40,13 @@ $listUrl       = home_url('/reach/responders');
             <h1 class="reach-title">Add a responder</h1>
         </header>
 
-        <?php if (!$isMentor) : ?>
+        <?php if (!$isPanellist) : ?>
             <div class="reach-notice" role="alert">
-                <p class="reach-notice__title">This page is for responder mentors</p>
-                <p class="reach-notice__body">Ask a mentor to add the new responder for you.</p>
+                <p class="reach-notice__title">This page is for responder panellists</p>
+                <p class="reach-notice__body">Ask a panellist to add the new responder for you.</p>
             </div>
         <?php else : ?>
-            <p class="reach-subtitle">You will be their mentor. We will email them the privacy policy to accept.</p>
+            <p class="reach-subtitle">You will be their panellist. We will email them the privacy policy to accept.</p>
 
             <form id="reach-new-form" class="reach-form" novalidate>
                 <label class="reach-label" for="reach-new-name">Anonymous name</label>
