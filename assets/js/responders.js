@@ -4,7 +4,7 @@
  * Loads the list once and filters it here, so switching between "All" and
  * "Assigned to me" does not read (and audit) everybody's number again.
  *
- * The mentor-only buttons are drawn from what the server says the viewer is;
+ * The panellist-only buttons are drawn from what the server says the viewer is;
  * the server refuses anyone else whatever is drawn.
  */
 (function () {
@@ -18,7 +18,7 @@
 
     var CERTIFIED = 'Certified';
     var responders = [];
-    var isMentor = false;
+    var isPanellist = false;
     var filter = 'all';
 
     function setStatus(el, message, kind) {
@@ -106,7 +106,7 @@
         }
         item.appendChild(badges);
 
-        if (isMentor) {
+        if (isPanellist) {
             var actions = element('div', 'reach-responder__actions');
             actions.appendChild(actionButton('Change certification', responder.name, function () {
                 openDialog(responder);
@@ -173,7 +173,7 @@
         return request('', 'GET')
             .then(function (body) {
                 responders = body.responders || [];
-                isMentor = body.mentor === true;
+                isPanellist = body.panellist === true;
                 render();
             })
             .catch(function (error) { setStatus(statusEl, error.message, 'error'); });
@@ -205,8 +205,8 @@
         if (!responder.twelfth_stepper) {
             parts.push('They will no longer be able to sign in to Reach.');
         }
-        if (responder.is_mentor) {
-            parts.push('They will stop being a responder mentor.');
+        if (responder.is_panellist) {
+            parts.push('They will stop being a responder panellist.');
             if (responder.assigned_count === 1) {
                 parts.push('1 responder is assigned to them.');
             } else if (responder.assigned_count > 1) {
@@ -258,7 +258,7 @@
             request('/' + editing.id + '/certification', 'POST', { certification: level })
                 .then(function (body) {
                     editing.certification = body.certification;
-                    if (body.certification !== CERTIFIED) editing.is_mentor = false;
+                    if (body.certification !== CERTIFIED) editing.is_panellist = false;
                     dialog.close();
                     render();
                     setStatus(statusEl, editing.name + ' is now ' + (level === 'None' ? 'not certified' : level) + '.', 'success');

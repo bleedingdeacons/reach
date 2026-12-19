@@ -215,7 +215,7 @@ final class ReachServiceProvider
             $c->get(RateLimiter::class),
         ));
 
-        // Telephone responders: the list, what mentors can do, and the
+        // Telephone responders: the list, what panellists can do, and the
         // emails asking responders to accept the privacy policy.
         $container->register(PrivacyInvitationMailer::class, fn() => new PrivacyInvitationMailer());
         $container->register(PrivacyInvitations::class, fn(ContainerInterface $c) => new PrivacyInvitations(

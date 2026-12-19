@@ -48,8 +48,8 @@ final class StoringMemberRepository implements MemberRepository
                 twelfthStepper: $member->isTwelfthStepper(),
                 telephoneResponder: $member->isTelephoneResponder(),
                 responderCertification: $member->getResponderCertification(),
-                telephoneMentor: $member->isTelephoneMentor(),
-                assignedMentor: $member->getAssignedMentor(),
+                telephonePanellist: $member->isTelephonePanellist(),
+                assignedPanellist: $member->getAssignedPanellist(),
                 gdprAccepted: $member->isGdprAccepted(),
             );
             $this->inner = new InMemoryMemberRepository([...$this->inner->findAll(), $member]);

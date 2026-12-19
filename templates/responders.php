@@ -11,7 +11,7 @@ use Unity\Members\ResponderCertification;
 /**
  * Reach "Responders" page: every telephone responder, as links to ring them.
  *
- * Mentors also get a button to add a responder, and on each row one to change
+ * Panellists also get a button to add a responder, and on each row one to change
  * the certification and one to send the privacy policy again. The list itself
  * comes from reach/v1/responders, which decides all of that for itself.
  *
@@ -20,7 +20,7 @@ use Unity\Members\ResponderCertification;
  *
  * @var \Reach\Session\Session|null $session
  * @var string $sessionToken
- * @var bool $isMentor
+ * @var bool $isPanellist
  */
 
 $email         = $session !== null ? $session->email : '';
@@ -44,7 +44,7 @@ $signInUrl     = esc_url_raw(home_url('/reach/signin'));
             <h1 class="reach-title">Responders</h1>
         </header>
 
-        <?php if ($isMentor) : ?>
+        <?php if ($isPanellist) : ?>
             <a class="reach-btn reach-btn--primary" href="<?php echo esc_url(home_url('/reach/responders/new')); ?>">
                 <span>Add a responder</span>
             </a>
@@ -66,7 +66,7 @@ $signInUrl     = esc_url_raw(home_url('/reach/signin'));
         </footer>
     </main>
 
-    <?php if ($isMentor) : ?>
+    <?php if ($isPanellist) : ?>
         <dialog class="reach-dialog" id="reach-certify" aria-labelledby="reach-certify-title">
             <form class="reach-dialog__form" id="reach-certify-form" method="dialog">
                 <h2 class="reach-dialog__title" id="reach-certify-title">Change certification</h2>

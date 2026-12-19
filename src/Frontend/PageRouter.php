@@ -173,7 +173,7 @@ final class PageRouter
         $sessionToken = $session !== null ? $this->csrf->mint($session) : '';
         // Decides what the responder pages offer. The REST endpoints check
         // it again for themselves.
-        $isMentor = $this->session->member()?->isTelephoneMentor() ?? false;
+        $isPanellist = $this->session->member()?->isTelephonePanellist() ?? false;
         $invitations = $this->invitations;
         require $template;
         exit;

@@ -27,8 +27,8 @@ Reach hooks into Unity on `unity/loaded` and uses Unity's `MemberRepository` to 
 | ---------------- | ------------------------------------------------------------------------- |
 | `/reach/signin`  | OAuth buttons — Google, Microsoft, Facebook, Apple. No password, no account.  |
 | `/reach/find`    | Postcode/area input + gender filter + nearest members list + sign-out.    |
-| `/reach/responders` | Every telephone responder, as links to ring them. Mentors can add one, change a certification and resend the privacy email. |
-| `/reach/responders/new` | Add a responder. Mentors only. |
+| `/reach/responders` | Every telephone responder, as links to ring them. Panellists can add one, change a certification and resend the privacy email. |
+| `/reach/responders/new` | Add a responder. Panellists only. |
 | `/reach/privacy?token=…` | Read and accept the privacy policy. Public: reached from an emailed link. |
 
 All of them render outside the WordPress theme — they're standalone mobile views.
@@ -142,22 +142,22 @@ No WordPress users are created. There is no server-side session table. The cooki
 | `/reach/v1/nearest-members`                | GET    | Nearest 12th-step members by area  |
 | `/reach/v1/call-attempts`                  | POST   | Record an attempt to call a member |
 | `/reach/v1/responders`                     | GET    | Every telephone responder          |
-| `/reach/v1/responders`                     | POST   | Add a responder (mentors)          |
+| `/reach/v1/responders`                     | POST   | Add a responder (panellists)          |
 | `/reach/v1/responders/{id}/call`           | POST   | Record that a number was tapped    |
-| `/reach/v1/responders/{id}/certification`  | POST   | Change a certification (mentors)   |
-| `/reach/v1/responders/{id}/privacy-email`  | POST   | Email the privacy policy again (mentors) |
+| `/reach/v1/responders/{id}/certification`  | POST   | Change a certification (panellists)   |
+| `/reach/v1/responders/{id}/privacy-email`  | POST   | Email the privacy policy again (panellists) |
 | `/reach/v1/privacy-acceptance`             | POST   | Accept the privacy policy, by emailed token |
 
 ## Responders
 
-A **responder** is any member ticked Telephone Responder, whatever their certification. A **mentor** is a responder who is Certified and ticked Responder Mentor; Unity settles that (`Member::isTelephoneMentor()`), and Reach asks it on every request.
+A **responder** is any member ticked Telephone Responder, whatever their certification. A **panellist** is a responder who is Certified and ticked Responder Panellist; Unity settles that (`Member::isTelephonePanellist()`), and Reach asks it on every request.
 
-- A responder a mentor adds starts with certification None, assigned to that mentor. The email address and anonymous name must not already be in use, and intergroup addresses are refused, as in WordPress (Reach applies Amber's `amber_intergroup_email_domains` filter).
+- A responder a panellist adds starts with certification None, assigned to that panellist. The email address and anonymous name must not already be in use, and intergroup addresses are refused, as in WordPress (Reach applies Amber's `amber_intergroup_email_domains` filter).
 - Nobody can be moved to Certified until they have accepted the privacy policy. Anyone already certified is unaffected.
 - The active privacy policy is emailed with a personal link. Opening the link changes nothing, because mail scanners open links; pressing **I accept** records the date, version, exact wording and the method `email`. Links last 30 days, work once, and are replaced by the next email. Only a SHA-256 of the token is stored, as the member's Unity extended values `ReachPrivacyToken` and `ReachPrivacyExpires`.
-- With no active policy no email is sent, and the mentor is told.
+- With no active policy no email is sent, and the panellist is told.
 
-Needs Unity, TSML for Unity and Scrutiny at the versions that settle mentor status and name who made a change.
+Needs Unity, TSML for Unity and Scrutiny at the versions that settle panellist status and name who made a change.
 
 ## Call attempts and responsiveness signal
 

@@ -42,7 +42,7 @@ $policy = $valid ? $invitations->policy() : null;
         <?php if (!$valid) : ?>
             <div class="reach-notice" role="alert">
                 <p class="reach-notice__title">This link has been used or has expired</p>
-                <p class="reach-notice__body">If you have already accepted, there is nothing more to do. Otherwise, ask your mentor to send you a new link.</p>
+                <p class="reach-notice__body">If you have already accepted, there is nothing more to do. Otherwise, ask your panellist to send you a new link.</p>
             </div>
         <?php elseif ($policy === null) : ?>
             <div class="reach-notice" role="alert">

@@ -14,7 +14,7 @@ use function apply_filters;
 use function is_email;
 
 /**
- * What a mentor typed to add a responder, checked.
+ * What a panellist typed to add a responder, checked.
  *
  * The browser checks the same things first, for the sake of a quick answer;
  * this is the check that counts.
