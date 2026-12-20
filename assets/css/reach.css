@@ -735,12 +735,6 @@ html, body {
     background: var(--m3-surface-variant);
     color: var(--m3-on-surface-variant);
 }
-.reach-result__badge--warn {
-    /* "Number may be out of date" — amber, not red, because the
-       signal is corroborated-but-still-soft. */
-    background: rgba(255, 176, 32, .15);
-    color: #d18a00;
-}
 
 /*
  * Outcome buttons — "How did it go?" feedback after a call.

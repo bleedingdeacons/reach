@@ -52,6 +52,7 @@ final class StoringMemberRepository implements MemberRepository
                 telephonePanellist: $member->isTelephonePanellist(),
                 assignedPanellist: $member->getAssignedPanellist(),
                 gdprAccepted: $member->isGdprAccepted(),
+                verified: $member->isVerified(),
             );
             $this->inner = new InMemoryMemberRepository([...$this->inner->findAll(), $member]);
 

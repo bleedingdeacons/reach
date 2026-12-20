@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 use Unity\Groups\Interfaces\GroupRepository;
 
 /**
- * The groups an applicant picks their home group from.
+ * The home groups offered when applying or recommending somebody.
  *
  * The page lists these and the endpoint accepts only these, so the two cannot
  * disagree: an unpublished group is neither offered nor taken.

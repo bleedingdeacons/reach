@@ -13,6 +13,8 @@ use Reach\Responders\Actor;
 use Reach\Responders\ApplicationDetails;
 use Reach\Responders\GroupChoices;
 use Reach\Responders\ResponderDetails;
+use Reach\Session\CurrentSession;
+use Reach\Session\SessionCsrf;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Scrutiny\Privacy\PersonalDataFields;
 use Unity\Members\Interfaces\Member;
@@ -30,19 +32,29 @@ use function register_rest_route;
 use function rest_ensure_response;
 
 /**
- * Somebody applying to be a telephone responder, with the Apply form.
+ * Somebody applying to be a telephone responder with the Apply form, or being
+ * recommended by somebody signed in. It is the same form.
  *
  *   POST /reach/v1/applications { "name", "mobile", "email", "group" }
  *
- * Somebody new becomes a member who has Applied. A member is found by email
- * address: one whose certification is None moves to Applied, and one at any
- * other stage is left exactly as they are.
+ * Who it is about is settled in this order:
  *
- * Public, and nothing proves the email address belongs to whoever typed it, so:
+ *   1. A member with that name. If the mobile number and home group match as
+ *      well, it is them; if not, the name is refused as already used.
+ *   2. A member with that email address.
+ *   3. Otherwise somebody new, who becomes a member who has Applied.
  *
- *   - An existing member's own details are never changed from here.
- *   - The answer is the same whether or not they were already on record.
- *     Otherwise the form would tell anyone who asked who is a member.
+ * A member whose certification is None moves to Applied, and one at any other
+ * stage is left exactly as they are.
+ *
+ * Public, and nothing proves any of it belongs to whoever typed it, so:
+ *
+ *   - Somebody new is not verified, which keeps them out of Link and Monitor
+ *     until somebody has checked who they are.
+ *   - An existing member's own details are never changed from here. Changing
+ *     their email address would let the sender sign in as them.
+ *   - Only a name in use is ever given away. It is looked for first, so that
+ *     sending one does not also tell whether an email address is a member's.
  *
  * Like any certification, this has to be written from a REST request; see
  * {@see RespondersController}.
@@ -51,7 +63,7 @@ final class ApplicationController
 {
     public const NAMESPACE = 'reach/v1';
 
-    /** Attempts allowed per address, and over how many seconds. */
+    /** Attempts allowed per person signed in, or per address, and over how many seconds. */
     private const MAX = 20;
     private const WINDOW = 60 * 60;
 
@@ -60,6 +72,8 @@ final class ApplicationController
         private readonly MemberFactory $factory,
         private readonly MemberRevisor $revisor,
         private readonly GroupChoices $groups,
+        private readonly CurrentSession $session,
+        private readonly SessionCsrf $csrf,
         private readonly RateLimiter $rateLimiter,
         private readonly AuditLogger $auditLogger,
     ) {
@@ -86,7 +100,7 @@ final class ApplicationController
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'apply'],
             // Public by design: applicants cannot sign in.
-            'permission_callback' => '__return_true',
+            'permission_callback' => [$this, 'maySend'],
             'args'                => [
                 'name'   => $text,
                 'mobile' => $text,
@@ -102,13 +116,32 @@ final class ApplicationController
         ]);
     }
 
-    public function apply(WP_REST_Request $request): WP_REST_Response|WP_Error
+    /** Anyone may, but another site may not do it for them. */
+    public function maySend(WP_REST_Request $request): bool|WP_Error
     {
         if (!SameOriginOnly::allows($request)) {
             return new WP_Error('reach_wrong_origin', 'Please apply from the Reach website.', ['status' => 403]);
         }
 
-        if ($this->rateLimiter->overLimit('apply:' . $this->rateLimiter->clientIp(), self::MAX, self::WINDOW)) {
+        // What somebody signed in sends is recorded in their name.
+        $session = $this->session->get();
+        if ($session !== null && !$this->csrf->verify($request, $session)) {
+            return new WP_Error(
+                'reach_invalid_session_token',
+                'That request could not be verified. Please reload the page and try again.',
+                ['status' => 403],
+            );
+        }
+
+        return true;
+    }
+
+    public function apply(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $sender = $this->session->member();
+        $who    = $sender !== null ? 'member:' . $sender->getId() : $this->rateLimiter->clientIp();
+
+        if ($this->rateLimiter->overLimit('apply:' . $who, self::MAX, self::WINDOW)) {
             return new WP_Error(
                 'reach_rate_limited',
                 'Too many attempts. Please wait a while and try again.',
@@ -125,21 +158,27 @@ final class ApplicationController
         );
 
         if (is_array($details)) {
-            return new WP_Error(
-                'reach_invalid_details',
-                'Please check the marked details.',
-                ['status' => 422, 'fields' => $details]
-            );
+            return self::invalid($details);
         }
 
-        $member = $this->memberWithEmail($details->email);
-        $saved  = $member === null ? $this->add($details) : $this->markApplied($member);
+        $namesakes = $this->membersNamed($details->name);
+        $member    = $namesakes !== []
+            ? self::samePerson($namesakes, $details)
+            : $this->memberWithEmail($details->email);
+
+        if ($namesakes !== [] && $member === null) {
+            return self::invalid([
+                'name' => 'That name is already in use. Add an initial or something else to tell them apart.',
+            ]);
+        }
+
+        $saved = $member === null ? $this->add($details) : $this->markApplied($member, $details);
 
         if (!$saved) {
             return new WP_Error('reach_not_saved', 'That could not be saved. Please try again.', ['status' => 500]);
         }
 
-        // Nothing here may depend on which of the two it was.
+        // Nothing here may depend on whether they were already a member.
         return rest_ensure_response(['received' => true]);
     }
 
@@ -147,12 +186,13 @@ final class ApplicationController
     {
         $saved = $this->members->save($this->factory->createNew(
             id: 0,
-            anonymousName: $this->unusedName($details->name),
+            anonymousName: $details->name,
             homeGroup: $details->groupId,
             personalEmail: $details->email,
             mobileNumber: $details->mobile,
             telephoneResponder: true,
             responderCertification: ResponderCertification::Applied,
+            verified: false,
         ));
         $member = $saved ? $this->memberWithEmail($details->email) : null;
 
@@ -165,7 +205,7 @@ final class ApplicationController
         return true;
     }
 
-    private function markApplied(Member $member): bool
+    private function markApplied(Member $member, ApplicationDetails $details): bool
     {
         if ($member->getResponderCertification() !== ResponderCertification::None) {
             return true;
@@ -184,32 +224,64 @@ final class ApplicationController
             return false;
         }
 
-        $this->audit(AuditLogger::ACTION_UPDATE, $member, PersonalDataFields::RESPONDER_CERTIFICATION);
+        $this->audit(
+            AuditLogger::ACTION_UPDATE,
+            $member,
+            PersonalDataFields::RESPONDER_CERTIFICATION,
+            // For whoever follows it up. Not which one: the log is not the place.
+            strtolower(trim($member->getPersonalEmail())) !== $details->email
+                ? ', giving a different email address'
+                : ''
+        );
 
         return true;
     }
 
-    /**
-     * $name, numbered if another member has it: "Nina", then "Nina (2)".
-     *
-     * Amber keeps anonymous names unique in WordPress. Refusing a taken one
-     * here would tell a stranger which names are members', and by sending a
-     * taken name with any email address, whether that address is one too.
-     */
-    private function unusedName(string $name): string
+    /** @return list<Member> */
+    private function membersNamed(string $name): array
     {
-        $taken = [];
-        foreach ($this->members->findAll() as $member) {
-            $taken[mb_strtolower(trim($member->getAnonymousName()), 'UTF-8')] = true;
+        $name = mb_strtolower($name, 'UTF-8');
+
+        return array_values(array_filter(
+            $this->members->findAll(),
+            static fn (Member $member): bool
+                => mb_strtolower(trim($member->getAnonymousName()), 'UTF-8') === $name
+        ));
+    }
+
+    /**
+     * The one of $namesakes with the same mobile number and home group.
+     *
+     * @param list<Member> $namesakes
+     */
+    private static function samePerson(array $namesakes, ApplicationDetails $details): ?Member
+    {
+        foreach ($namesakes as $member) {
+            if (
+                $member->getHomeGroup() === $details->groupId
+                && self::digits($member->getMobileNumber()) === self::digits($details->mobile)
+            ) {
+                return $member;
+            }
         }
 
-        $candidate = $name;
-        for ($n = 2; isset($taken[mb_strtolower($candidate, 'UTF-8')]); $n++) {
-            $suffix    = sprintf(' (%d)', $n);
-            $candidate = mb_substr($name, 0, ResponderDetails::NAME_MAX - strlen($suffix), 'UTF-8') . $suffix;
-        }
+        return null;
+    }
 
-        return $candidate;
+    /** A number's digits, so that 07700 900123 and +44 (0)7700 900123 are the same. */
+    private static function digits(string $number): string
+    {
+        return (string) preg_replace('/^(?:00)?440?/', '0', (string) preg_replace('/\D/', '', $number));
+    }
+
+    /** @param array<string, string> $fields A message for each field that is wrong. */
+    private static function invalid(array $fields): WP_Error
+    {
+        return new WP_Error(
+            'reach_invalid_details',
+            'Please check the marked details.',
+            ['status' => 422, 'fields' => $fields]
+        );
     }
 
     /**
@@ -222,15 +294,17 @@ final class ApplicationController
         return $this->members->findByEmail($email);
     }
 
-    /** No caller is named: nothing has proved who they are. */
-    private function audit(string $action, Member $member, string $field): void
+    /** Names the sender if they are signed in. Otherwise nothing has proved who they are. */
+    private function audit(string $action, Member $member, string $field, string $note = ''): void
     {
+        $sender = $this->session->member();
+
         $this->auditLogger->log(
             $action,
             AuditLogger::ENTITY_MEMBER,
             $member->getId(),
             $field,
-            Actor::detail(null, 'Applied with the Apply form')
+            Actor::detail($sender, ($sender !== null ? 'Recommended' : 'Applied with the Apply form') . $note)
         );
     }
 }

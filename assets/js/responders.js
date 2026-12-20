@@ -94,13 +94,6 @@
             'reach-result__badge' + (responder.certification === CERTIFIED ? ' reach-result__badge--good' : ''),
             responder.certification === 'None' ? 'Not certified' : responder.certification
         ));
-        if (!responder.privacy_accepted) {
-            badges.appendChild(element(
-                'span',
-                'reach-result__badge reach-result__badge--warn',
-                'Awaiting privacy acceptance'
-            ));
-        }
         if (!responder.number) {
             badges.appendChild(element('span', 'reach-result__badge', 'No number'));
         }

@@ -166,7 +166,9 @@ final class PageRouter
         nocache_headers();
         self::sendNoStore();
 
-        $template = self::templateFor($page, $this->session->isAuthenticated());
+        // The policy somebody signed in has yet to accept, if there is one.
+        $policy = $this->invitations->awaiting($this->session->member());
+        $template = self::templateFor($page, $this->session->isAuthenticated(), $policy !== null);
 
         // Both available inside the template. $sessionToken is the
         // anti-CSRF token this session's writes must present; the
@@ -227,14 +229,21 @@ final class PageRouter
      * where they meant to go without us threading a `?return_to` through
      * the OAuth flow.
      *
+     * Somebody signed in who has yet to accept the privacy policy is asked to
+     * in the same way, in place, before any gated page.
+     *
      * The templates handle their own <html> shell so we don't pick up
      * theme chrome — Reach pages are intentionally standalone mobile
      * views, not theme-wrapped WordPress pages.
      */
-    public static function templateFor(string $page, bool $isAuthenticated): string
+    public static function templateFor(string $page, bool $isAuthenticated, bool $mustAcceptPolicy = false): string
     {
-        if (in_array($page, self::GATED_PAGES, true) && !$isAuthenticated) {
-            $page = 'signin';
+        if (in_array($page, self::GATED_PAGES, true)) {
+            if (!$isAuthenticated) {
+                $page = 'signin';
+            } elseif ($mustAcceptPolicy) {
+                $page = 'accept-privacy';
+            }
         }
 
         return match ($page) {
@@ -249,6 +258,7 @@ final class PageRouter
             'new-responder' => REACH_PLUGIN_DIR . 'templates/new-responder.php',
             'privacy'       => REACH_PLUGIN_DIR . 'templates/privacy.php',
             'apply'         => REACH_PLUGIN_DIR . 'templates/apply.php',
+            'accept-privacy' => REACH_PLUGIN_DIR . 'templates/accept-privacy.php',
             default         => REACH_PLUGIN_DIR . 'templates/find.php',
         };
     }

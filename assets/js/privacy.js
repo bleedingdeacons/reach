@@ -1,5 +1,6 @@
 /**
- * Reach — the "I accept" button on the privacy policy page.
+ * Reach — the "I accept" button under the privacy policy, both on the page an
+ * email links to and for somebody who has just signed in.
  */
 (function () {
     'use strict';
@@ -9,8 +10,14 @@
     var statusEl = document.getElementById('reach-privacy-status');
     if (!button || !statusEl) return;
 
-    // Straight from the link, so the page never has to print it.
-    var token = new URLSearchParams(window.location.search).get('token') || '';
+    var headers = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+    var details = { policy: cfg.policy };
+    if (cfg.sessionToken) {
+        headers['X-Reach-Token'] = cfg.sessionToken;
+    } else {
+        // Straight from the link, so the page never has to print it.
+        details.token = new URLSearchParams(window.location.search).get('token') || '';
+    }
 
     function setStatus(message, kind) {
         statusEl.textContent = message;
@@ -26,8 +33,8 @@
         fetch(cfg.acceptUrl, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: token, policy: cfg.policy })
+            headers: headers,
+            body: JSON.stringify(details)
         })
             .then(function (r) {
                 return r.json().then(function (body) {
@@ -35,6 +42,11 @@
                 });
             })
             .then(function () {
+                if (cfg.sessionToken) {
+                    // The same address now gives them the page they came for.
+                    window.location.reload();
+                    return;
+                }
                 button.hidden = true;
                 setStatus('Thank you. We have recorded that you accept. You can close this page.', 'success');
             })

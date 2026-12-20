@@ -69,7 +69,7 @@ $shiftsEnabled  = defined('TRUSTED_VERSION');
                 <span>Find Meeting</span>
             </a>
             <a class="reach-btn" href="<?php echo $applyUrl; ?>">
-                <span>Apply</span>
+                <span>Recommend</span>
             </a>
         </nav>
 

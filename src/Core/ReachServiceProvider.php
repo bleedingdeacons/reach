@@ -241,12 +241,14 @@ final class ReachServiceProvider
             PrivacyAcceptanceController::class,
             fn(ContainerInterface $c) => new PrivacyAcceptanceController(
                 $c->get(PrivacyInvitations::class),
+                $c->get(CurrentSession::class),
+                $c->get(SessionCsrf::class),
                 $c->get(RateLimiter::class),
                 $c->get(AuditLogger::class),
             )
         );
 
-        // Applying to be a telephone responder.
+        // Applying to be a telephone responder, or recommending one.
         $container->register(GroupChoices::class, fn(ContainerInterface $c) => new GroupChoices(
             $c->get(GroupRepository::class),
         ));
@@ -255,6 +257,8 @@ final class ReachServiceProvider
             $c->get(MemberFactory::class),
             $c->get(MemberRevisor::class),
             $c->get(GroupChoices::class),
+            $c->get(CurrentSession::class),
+            $c->get(SessionCsrf::class),
             $c->get(RateLimiter::class),
             $c->get(AuditLogger::class),
         ));

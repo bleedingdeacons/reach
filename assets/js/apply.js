@@ -1,5 +1,5 @@
 /**
- * Reach — the "Apply" page.
+ * Reach — the "Apply" page, which is "Recommend" once signed in.
  *
  * Nothing is sent until every field passes. The server checks them again, and
  * its messages land against the same fields.
@@ -53,18 +53,18 @@
 
     function check(details) {
         var errors = {};
-        if (!details.name) errors.name = 'Enter your anonymous name.';
+        if (!details.name) errors.name = 'Enter an anonymous name.';
         if (!details.mobile) {
-            errors.mobile = 'Enter your mobile number.';
+            errors.mobile = 'Enter a mobile number.';
         } else if (!isPhoneNumber(details.mobile)) {
             errors.mobile = 'That does not look like a phone number.';
         }
         if (!details.email) {
-            errors.email = 'Enter your email address.';
+            errors.email = 'Enter an email address.';
         } else if (!field('email').validity.valid) {
             errors.email = 'That does not look like an email address.';
         }
-        if (!details.group) errors.group = 'Choose your home group.';
+        if (!details.group) errors.group = 'Choose a home group.';
         return errors;
     }
 
@@ -85,7 +85,11 @@
         fetch(cfg.applyUrl, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-Reach-Token': cfg.sessionToken || ''
+            },
             body: JSON.stringify(details)
         })
             .then(function (r) {
