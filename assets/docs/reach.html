@@ -585,7 +585,7 @@
                         <div class="acf-group-head">Service</div>
                         <div class="acf-fields">
                             <div class="acf-field" style="width:40%"><span class="acf-label">Telephone Responder</span><span class="acf-ctrl acf-toggle on"></span></div>
-                            <div class="acf-field" style="width:60%"><span class="acf-label">Responder Certification</span><span class="acf-ctrl acf-radios"><span class="opt">Applied</span><span class="opt">In Training</span><span class="opt">Pending</span><span class="opt on">Certified</span></span></div>
+                            <div class="acf-field" style="width:60%"><span class="acf-label">Responder Certification</span><span class="acf-ctrl acf-radios"><span class="opt">Applied</span><span class="opt">In Training</span><span class="opt">Pending</span><span class="opt on">Certified</span><span class="opt">Suspended</span></span></div>
                         </div>
                     </div>
                 </div>
@@ -624,8 +624,9 @@
 
     <section id="certification">
         <h2>The Certification Stages</h2>
-        <p>Certification is a single choice on the member record with five values. Only the last one lets a
-        telephone responder sign in to Reach. A member who is also a 12th stepper or a panellist can sign in either way.</p>
+        <p>Certification is a single choice on the member record with six values. Only
+        <strong>Certified</strong> lets a telephone responder sign in to Reach. A member who is also a 12th stepper
+        or a panellist can sign in at any stage except <strong>Suspended</strong>.</p>
 
         <table class="status-table">
             <thead><tr><th>Stage</th><th>Meaning</th><th>Responder can sign in</th></tr></thead>
@@ -635,18 +636,22 @@
             <tr><td><strong>In Training</strong></td><td>Working through the training.</td><td><span class="badge badge-off">No</span></td></tr>
             <tr><td><strong>Pending</strong></td><td>Training done, waiting on final sign-off.</td><td><span class="badge badge-off">No</span></td></tr>
             <tr><td><strong>Certified</strong></td><td>Cleared to take helpline calls.</td><td><span class="badge badge-on">Yes</span></td></tr>
+            <tr><td><strong>Suspended</strong></td><td>Stood down. Nobody suspended can sign in, whatever else they are.</td><td><span class="badge badge-off">No</span></td></tr>
             </tbody>
         </table>
 
         <div class="callout warning">
             <span class="callout-icon">⚠️</span>
             <div>Moving somebody <em>back</em> from <strong>Certified</strong> takes effect at their very next
-            request — unless they are also a 12th stepper or a panellist, they are signed out of Reach.</div>
+            request — unless they are also a 12th stepper or a panellist, they are signed out of Reach. Moving them to
+            <strong>Suspended</strong> signs them out whatever else they are, and the sign-in page tells them
+            why.</div>
         </div>
 
         <p>A member who is not flagged as a telephone responder has no certification at all: the field is hidden,
         and hidden means <strong>None</strong>. Turning the responder toggle off is therefore a complete way to
-        stand somebody down.</p>
+        stand somebody down. The one exception is a suspension, which stays in force with the toggle off: to lift it,
+        turn the toggle back on, choose another stage and save.</p>
     </section>
 
     <section id="responder-panellists">
@@ -739,12 +744,13 @@
 
         <h3>When a sign-in is refused</h3>
         <p>Reach never returns a raw error to somebody signing in; it puts them back on the sign-in page with a
-        readable message. The three you may be asked about:</p>
+        readable message. The four you may be asked about:</p>
 
         <table class="status-table">
             <thead><tr><th>What they see</th><th>What it actually means</th></tr></thead>
             <tbody>
             <tr><td>Not eligible / we can't find you</td><td>The verified email matches no member, or matches a member who is not a 12th stepper, a certified telephone responder or a panellist. Fix the member record.</td></tr>
+            <tr><td>Your certification is suspended</td><td>Their <strong>Responder Certification</strong> is <strong>Suspended</strong>. Only they see this, once they have proved the email is theirs. Change the stage to let them back in.</td></tr>
             <tr><td>We need your email address</td><td>They declined to share their email with Facebook, so Facebook handed over an anonymised relay address that can't receive mail. They should sign in again and share it, or use another provider.</td></tr>
             <tr><td>Sign-in failed</td><td>The attempt expired or went wrong in transit. Trying again usually fixes it.</td></tr>
             </tbody>

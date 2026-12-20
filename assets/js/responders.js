@@ -17,6 +17,7 @@
     if (!listEl || !statusEl || !filterEl) return;
 
     var CERTIFIED = 'Certified';
+    var SUSPENDED = 'Suspended';
     var responders = [];
     var isPanellist = false;
     var filter = 'all';
@@ -190,12 +191,18 @@
         return checked ? checked.value : '';
     }
 
-    /** What ending this certification would cause; '' when nothing would. */
-    function consequences(responder, level) {
-        if (responder.certification !== CERTIFIED || level === CERTIFIED) return '';
-        if (responder.twelfth_stepper || responder.is_panellist) return '';
+    /** The server decides this too, in OutreachEligibility. */
+    function canSignIn(responder, level) {
+        if (level === SUSPENDED) return false;
 
-        return 'They will no longer be able to sign in to Reach.';
+        return level === CERTIFIED || responder.twelfth_stepper || responder.is_panellist;
+    }
+
+    /** What this change would cause; '' when nothing would. */
+    function consequences(responder, level) {
+        return canSignIn(responder, responder.certification) && !canSignIn(responder, level)
+            ? 'They will no longer be able to sign in to Reach.'
+            : '';
     }
 
     function updateWarning() {

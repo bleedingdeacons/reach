@@ -56,6 +56,7 @@ final class CurrentSession
 
     private bool $authorised = false;
     private ?Member $member = null;
+    private bool $suspended = false;
 
     public function __construct(
         private readonly SessionCookie $cookie,
@@ -119,6 +120,18 @@ final class CurrentSession
     }
 
     /**
+     * Whether this session is refused because its member has been suspended,
+     * so the sign-in page they now get can say so. False for a session that
+     * has expired or been signed out.
+     */
+    public function isSuspended(): bool
+    {
+        $this->resolve();
+
+        return $this->suspended;
+    }
+
+    /**
      * Force a re-read on the next call — used after the OAuth callback
      * sets a fresh cookie within the same request.
      */
@@ -128,6 +141,7 @@ final class CurrentSession
         $this->cached = null;
         $this->authorised = false;
         $this->member = null;
+        $this->suspended = false;
     }
 
     private function resolve(): void
@@ -149,6 +163,7 @@ final class CurrentSession
 
         $member = $this->members->findByEmail($session->email);
         if (!OutreachEligibility::permits($member)) {
+            $this->suspended = OutreachEligibility::isSuspended($member);
             return;
         }
 

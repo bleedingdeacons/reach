@@ -41,7 +41,7 @@ test('the menu ends with Recommend', function () {
 
 test('only a panellist is offered the buttons to add and certify', function () {
     expect(renderResponderPage('responders', true))
-        ->toContain('/reach/responders/new"', 'id="reach-certify"', 'value="In Training"')
+        ->toContain('/reach/responders/new"', 'id="reach-certify"', 'value="In Training"', 'value="Suspended"')
         ->and(renderResponderPage('responders', false))
         ->toContain('id="reach-responders-list"', 'Assigned to me')
         ->not->toContain('/reach/responders/new"')

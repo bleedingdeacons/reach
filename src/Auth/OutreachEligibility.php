@@ -9,6 +9,7 @@ if (!defined('ABSPATH')) {
 }
 
 use Unity\Members\Interfaces\Member;
+use WP_Error;
 
 /**
  * The single answer to "may this member sign in to Reach?".
@@ -20,6 +21,12 @@ use Unity\Members\Interfaces\Member;
  * has only Applied, is In Training, or is Pending has not been cleared
  * to take helpline calls and is turned away — that distinction is the
  * substance of this rule, not a formality.
+ *
+ * <b>A suspended member is refused whatever else they are.</b> Being a
+ * 12th stepper or a panellist does not get them in, and neither does
+ * taking the responder role off them, which leaves the suspension stored.
+ * They are told why ({@see refusal()}), but only once they have proved
+ * who they are.
  *
  * <b>Why this class exists.</b> The rule used to be written out three
  * times — in {@see \Reach\Rest\OAuthController::assertMemberAllowed()},
@@ -54,7 +61,7 @@ final class OutreachEligibility
      */
     public static function permits(?Member $member): bool
     {
-        if ($member === null) {
+        if ($member === null || self::isSuspended($member)) {
             return false;
         }
 
@@ -64,5 +71,33 @@ final class OutreachEligibility
 
         return $member->isTelephoneResponder()
             && $member->getResponderCertification()->isCertified();
+    }
+
+    public static function isSuspended(?Member $member): bool
+    {
+        return $member?->getResponderCertification()->isSuspended() ?? false;
+    }
+
+    /**
+     * The error for somebody {@see permits()} has turned away.
+     *
+     * Says whether they are suspended, so return it only to a caller who
+     * has proved the email is theirs.
+     */
+    public static function refusal(?Member $member): WP_Error
+    {
+        if (self::isSuspended($member)) {
+            return new WP_Error(
+                'reach_suspended',
+                'You can\'t sign in to Reach while your telephone responder certification is suspended. Please contact BADI Support.',
+                ['status' => 403],
+            );
+        }
+
+        return new WP_Error(
+            'reach_not_eligible',
+            'This account is not registered to use Reach. Please contact your intergroup if you believe this is in error.',
+            ['status' => 403],
+        );
     }
 }

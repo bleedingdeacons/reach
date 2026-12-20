@@ -61,11 +61,21 @@ $reachNotice = null;
 $reachErrorCode = isset($_GET['reach_error'])
     ? sanitize_key((string) wp_unslash($_GET['reach_error']))
     : '';
+// Set by the router when the visitor was signed in and has since been
+// suspended. They were not sent here with a code, so supply it.
+$reachFromSession = $reachErrorCode === '' && ($isSuspended ?? false);
+if ($reachFromSession) {
+    $reachErrorCode = 'suspended';
+}
 if ($reachErrorCode !== '') {
     $reachNotices = [
         'not_eligible' => [
             'title' => 'This email isn’t a registered telephone responder',
             'body'  => 'If you are a telephone responder, please contact BADI Support to be added to the list, then sign in again.',
+        ],
+        'suspended' => [
+            'title' => 'Your certification is suspended',
+            'body'  => 'You can’t sign in to Reach while your telephone responder certification is suspended. Please contact BADI Support.',
         ],
         'email_required' => [
             'title' => 'An email address is required',
@@ -93,12 +103,17 @@ if ($reachErrorCode !== '') {
     ];
 }
 
-// The eligibility failure (email proved out, but the person isn't a
-// telephone responder) is terminal for that account: showing the full set
-// of sign-in options again just invites the same failure. Give it a focused
-// page instead — the reset page's back-and-title layout with the message,
-// and no sign-in controls. Other errors stay inline and retryable.
-$reachBlocking = $reachNotice !== null && $reachErrorCode === 'not_eligible';
+// An eligibility failure (email proved out, but the person isn't a
+// telephone responder, or is suspended) is terminal for that account:
+// showing the full set of sign-in options again just invites the same
+// failure. Give it a focused page instead — the reset page's back-and-title
+// layout with the message, and no sign-in controls. Other errors stay inline
+// and retryable, and so does a suspension read from the session: that cookie
+// is still there after "back", so blocking would leave no way to sign in as
+// anyone else.
+$reachBlocking = $reachNotice !== null
+    && !$reachFromSession
+    && in_array($reachErrorCode, ['not_eligible', 'suspended'], true);
 ?><!DOCTYPE html>
 <html lang="<?php echo esc_attr(get_bloginfo('language')); ?>">
 <head>

@@ -123,6 +123,41 @@ test('role withdrawn after sign in closes access immediately', function () {
     );
 });
 
+test('suspension after sign in closes access and says why', function () {
+    $session = $this->sessionFor('user@example.com');
+    $suspended = new MemberStub(
+        'user@example.com',
+        twelfthStepper: true,
+        telephoneResponder: true,
+        responderCertification: ResponderCertification::Suspended,
+    );
+
+    $current = $this->currentSessionWith($session, $suspended);
+
+    $this->assertNull($current->get());
+    $this->assertNull($current->member());
+    $this->assertTrue($current->isSuspended());
+});
+
+test('a session refused for any other reason is not reported as suspended', function () {
+    $this->assertFalse($this->currentSessionSignedOut()->isSuspended());
+    $this->assertFalse($this->currentSessionFor('user@example.com')->isSuspended());
+    $this->assertFalse($this->currentSessionWith($this->sessionFor('ghost@example.com'), null)->isSuspended());
+});
+
+test('a signed-out session says nothing about the member behind it', function () {
+    $session = $this->sessionFor('user@example.com');
+    $_COOKIE[SessionCookie::COOKIE_NAME] = (new SessionCookie())->sign($session);
+    $revocations = new SessionRevocationList();
+    $revocations->revoke($session->id, $session->expiresAt, time());
+    $members = new InMemoryMemberRepository([new MemberStub(
+        'user@example.com',
+        responderCertification: ResponderCertification::Suspended,
+    )]);
+
+    $this->assertFalse((new CurrentSession(new SessionCookie(), $members, $revocations))->isSuspended());
+});
+
 test('raw exposes the cookies claim even when unauthorised', function () {
     // Sign-out needs this: a session that may no longer act is
     // exactly one worth revoking, and refusing to hand it over

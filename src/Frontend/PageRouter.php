@@ -180,6 +180,8 @@ final class PageRouter
         // Decides what the responder pages offer. The REST endpoints check
         // it again for themselves.
         $isPanellist = $this->session->member()?->isTelephonePanellist() ?? false;
+        // Says why somebody who was signed in is looking at the sign-in page.
+        $isSuspended = $this->session->isSuspended();
         $invitations = $this->invitations;
         // Only the Apply page lists them, and reading them all is not free.
         $groups = $page === 'apply' ? $this->groupChoices->all() : [];

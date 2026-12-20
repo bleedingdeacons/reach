@@ -129,6 +129,25 @@ test('gate rejects uncertified telephone responder', function () {
     $this->assertNull(($this->invokeGate)($controller, 'trainee@example.com'));
 });
 
+test('a member suspended after asking for a link is told when they use it', function () {
+    $repo = new InMemoryPasswordCredentialRepository();
+    $repo->storeResetToken('suspended@example.com', hash('sha256', 'raw-token'), time() + 3600, time());
+    $controller = ($this->controllerWith)([new MemberStub(
+        personalEmail: 'suspended@example.com',
+        twelfthStepper: true,
+        responderCertification: ResponderCertification::Suspended,
+    )], $repo);
+
+    $result = $controller->setPassword(new WP_REST_Request([
+        'token'    => 'raw-token',
+        'password' => 'a long enough passphrase here',
+    ]));
+
+    $this->assertInstanceOf(WP_REST_Response::class, $result);
+    $this->assertFalse($result->get_data()['signed_in']);
+    $this->assertStringContainsString('reach_error=suspended', $result->get_data()['redirect']);
+});
+
 // --- endpoint rejections (no session issued) --------------------------
 test('login returns generic401 for unknown credentials', function () {
     $controller = ($this->controllerWith)([new MemberStub('user@example.com')]);

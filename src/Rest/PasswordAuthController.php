@@ -40,8 +40,9 @@ use function register_rest_route;
  *
  *   POST /reach/v1/auth/login          { email, password }
  *        On success sets the session cookie and returns { redirect }.
- *        Any failure returns a single generic 401 — a wrong password, an
- *        unknown email and a locked account are indistinguishable.
+ *        A wrong password, an unknown email and a locked account all
+ *        return the same generic 401. Only the right password gets a 403,
+ *        which says if the member is suspended.
  *
  *   POST /reach/v1/auth/request-reset  { email }
  *        Always returns { sent: true }. A link is emailed only when the
@@ -146,7 +147,7 @@ final class PasswordAuthController
         // Same gate as OAuth: only outreach members may hold a session.
         $member = $this->eligibleMember($identity->email);
         if ($member === null) {
-            return $this->notEligible();
+            return OutreachEligibility::refusal($this->members->findByEmail($identity->email));
         }
 
         $this->issueSessionFor($identity, $now);
@@ -211,10 +212,15 @@ final class PasswordAuthController
         // The password is set. Auto sign-in — but re-run the eligibility gate
         // in case the member's role changed since the link was issued. If
         // they're no longer eligible, the password still stands; we just
-        // can't hand them a session, so send them to sign-in.
+        // can't hand them a session, so send them to sign-in, which tells
+        // them if they are suspended.
         $member = $this->eligibleMember($email);
         if ($member === null) {
-            return new WP_REST_Response(['redirect' => $this->signInUrl(), 'signed_in' => false], 200);
+            $redirect = OutreachEligibility::isSuspended($this->members->findByEmail($email))
+                ? add_query_arg('reach_error', 'suspended', $this->signInUrl())
+                : $this->signInUrl();
+
+            return new WP_REST_Response(['redirect' => $redirect, 'signed_in' => false], 200);
         }
 
         $identity = new VerifiedIdentity(
@@ -284,15 +290,6 @@ final class PasswordAuthController
             'reach_rate_limited',
             'Too many attempts. Please wait a little while and try again.',
             ['status' => 429],
-        );
-    }
-
-    private function notEligible(): WP_Error
-    {
-        return new WP_Error(
-            'reach_not_eligible',
-            'This account is not registered to use Reach. Please contact your intergroup if you believe this is in error.',
-            ['status' => 403],
         );
     }
 

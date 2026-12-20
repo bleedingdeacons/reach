@@ -211,6 +211,26 @@ test('gate rejects uncertified telephone responder member', function () {
     $this->assertSame('reach_not_eligible', $result->get_error_code());
 });
 
+test('gate tells a suspended member so, even a twelfth stepper', function () {
+    $member = ($this->stubMember)(
+        'suspended@example.com',
+        twelfth: true,
+        responder: true,
+        certification: ResponderCertification::Suspended,
+    );
+    $provider = new GateStubProvider(($this->identity)('suspended@example.com', 'facebook'));
+    $controller = ($this->controllerWith)(members: [$member], provider: $provider);
+
+    $result = ($this->invokeGate)($controller, ($this->identity)('suspended@example.com'));
+    $this->assertInstanceOf(WP_Error::class, $result);
+    $this->assertSame('reach_suspended', $result->get_error_code());
+
+    [$state] = seedState($controller, 'facebook');
+    $response = $controller->callback(new WP_REST_Request(['state' => $state, 'code' => 'code']));
+    $this->assertInstanceOf(WP_REST_Response::class, $response);
+    $this->assertStringContainsString('reach_error=suspended', (string) ($response->get_headers()['Location'] ?? ''));
+});
+
 // --- anonymised-email refusal ----------------------------------------
 test('callback refuses anonymised relay address with email required', function () {
     // Facebook proved who the user is but only gave back a relay
