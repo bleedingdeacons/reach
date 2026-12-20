@@ -153,7 +153,7 @@ No WordPress users are created. There is no server-side session table. The cooki
 
 ## Responders
 
-A **responder** is any member ticked Telephone Responder, whatever their certification. A **panellist** is a responder who is Certified and ticked Responder Panellist; Unity settles that (`Member::isTelephonePanellist()`), and Reach asks it on every request.
+A **responder** is any member ticked Telephone Responder, whatever their certification. A **panellist** is any member with Responder Panellist set to Yes (`Member::isTelephonePanellist()`), who need not be a responder, or certified. Being one is enough to sign in, and Reach asks on every request.
 
 - A responder a panellist adds starts with certification None, assigned to that panellist. The email address and anonymous name must not already be in use, and intergroup addresses are refused, as in WordPress (Reach applies Amber's `amber_intergroup_email_domains` filter).
 - Nobody can be moved to Certified until they have accepted the privacy policy. Anyone already certified is unaffected.

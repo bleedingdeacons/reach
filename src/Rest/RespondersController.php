@@ -237,10 +237,6 @@ final class RespondersController
         ));
 
         $isPanellist = $viewer->isTelephonePanellist();
-        $assigned = array_count_values(array_map(
-            static fn (Member $member): int => $member->getAssignedPanellist(),
-            $responders
-        ));
         $rows = [];
 
         foreach ($responders as $member) {
@@ -266,9 +262,8 @@ final class RespondersController
             ];
 
             if ($isPanellist) {
-                // What a panellist is warned of before ending a certification.
-                $row['is_panellist']       = $member->isTelephonePanellist();
-                $row['assigned_count']  = $assigned[$member->getId()] ?? 0;
+                // Either one lets them sign in without a certification.
+                $row['is_panellist']    = $member->isTelephonePanellist();
                 $row['twelfth_stepper'] = $member->isTwelfthStepper();
             }
 

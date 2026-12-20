@@ -428,8 +428,8 @@ final class OAuthController
      * Gate sign-in on the member's role.
      *
      * A verified identity whose email doesn't match any member, matches
-     * a member with neither outreach role, or matches an uncertified
-     * responder, is rejected here so the session cookie is never minted.
+     * a member with no outreach role, or matches an uncertified responder
+     * who is not a panellist, is rejected here so the session cookie is never minted.
      * That keeps the downstream code (NearestMembersController,
      * CallAttemptController) able to assume any authenticated session
      * belongs to someone entitled to use Reach.
