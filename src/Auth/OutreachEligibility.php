@@ -14,7 +14,9 @@ use Unity\Members\Interfaces\Member;
  * The single answer to "may this member sign in to Reach?".
  *
  * Reach is for members who handle outreach calls: 12th-step volunteers,
- * and certified telephone responders on the helpline. A responder who
+ * and certified telephone responders on the helpline. It is also for the
+ * panellists who look after those responders, whether or not they are
+ * responders, or certified, themselves. A responder who is neither and who
  * has only Applied, is In Training, or is Pending has not been cleared
  * to take helpline calls and is turned away — that distinction is the
  * substance of this rule, not a formality.
@@ -39,9 +41,9 @@ use Unity\Members\Interfaces\Member;
  * builds them, to no benefit. Resolving an email to a member stays the
  * caller's business; deciding whether that member may sign in does not.
  *
- * Sentinel's Monitor module keeps a deliberate copy of this rule
- * (Sentinel\Monitor\Auth\OutreachEligibility); a change here wants the
- * same change there.
+ * Sentinel's Monitor module keeps a copy of this rule
+ * (Sentinel\Monitor\Auth\OutreachEligibility), without the panellists:
+ * being one opens Reach, not Monitor.
  */
 final class OutreachEligibility
 {
@@ -56,7 +58,7 @@ final class OutreachEligibility
             return false;
         }
 
-        if ($member->isTwelfthStepper()) {
+        if ($member->isTwelfthStepper() || $member->isTelephonePanellist()) {
             return true;
         }
 

@@ -184,12 +184,10 @@ test('the list is every telephone responder, in name order', function () {
             'certification'    => 'None',
             'privacy_accepted' => false,
             'mine'             => true,
-            'is_panellist'        => false,
-            'assigned_count'   => 0,
+            'is_panellist'     => false,
             'twelfth_stepper'  => false,
         ])
-        ->and($data['responders'][1]['is_panellist'])->toBeTrue()
-        ->and($data['responders'][1]['assigned_count'])->toBe(1);
+        ->and($data['responders'][1]['is_panellist'])->toBeTrue();
 });
 
 test('what only panellists need is left out for everyone else', function () {
@@ -198,7 +196,7 @@ test('what only panellists need is left out for everyone else', function () {
     $data = $this->controller->index()->get_data();
 
     expect($data['panellist'])->toBeFalse()
-        ->and($data['responders'][0])->not->toHaveKeys(['is_panellist', 'assigned_count', 'twelfth_stepper'])
+        ->and($data['responders'][0])->not->toHaveKeys(['is_panellist', 'twelfth_stepper'])
         ->and(array_column($data['responders'], 'mine'))->toBe([false, false, false]);
 });
 
@@ -454,13 +452,12 @@ test('somebody already certified is left alone, accepted or not', function () {
         ->and($this->audit->entries)->toBe([]);
 });
 
-test('a panellist who ends their own certification stops being one', function () {
+test('a panellist who ends their own certification is still one, and still signed in', function () {
     $this->controller->certify(($this->request)(['id' => PANELLIST, 'certification' => 'Pending']));
-    expect($this->members->findById(PANELLIST)->isTelephonePanellist())->toBeFalse();
+    expect($this->members->findById(PANELLIST)->isTelephonePanellist())->toBeTrue();
 
-    // And cannot sign in either, as a responder who is no longer certified.
     ($this->as)('mary@example.com');
-    expect(errorStatus($this->controller->requirePanellist(($this->request)())))->toBe(401);
+    expect($this->controller->requirePanellist(($this->request)()))->toBeTrue();
 });
 
 test('a change that did not stick is reported and not audited', function (string $fault) {

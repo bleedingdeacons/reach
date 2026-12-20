@@ -104,7 +104,23 @@ test('twelfth stepper is admitted even when also an uncertified responder', func
     )));
 });
 
-test('member with neither role is refused', function () {
+test('panellist is admitted without being a responder', function () {
+    $this->assertTrue(OutreachEligibility::permits(
+        new MemberStub(personalEmail: 'a@example.com', twelfthStepper: false, telephonePanellist: true),
+    ));
+});
+
+test('panellist is admitted as an uncertified responder', function (ResponderCertification $certification) {
+    $this->assertTrue(OutreachEligibility::permits(new MemberStub(
+        personalEmail: 'a@example.com',
+        twelfthStepper: false,
+        telephoneResponder: true,
+        responderCertification: $certification,
+        telephonePanellist: true,
+    )));
+})->with('uncertifiedStates');
+
+test('member with no role is refused', function () {
     $this->assertFalse(OutreachEligibility::permits(
         new MemberStub(personalEmail: 'a@example.com', twelfthStepper: false),
     ));
@@ -163,6 +179,27 @@ test('password login still admits a certified responder', function () {
 
     $result = $controller->login(new WP_REST_Request([
         'email'    => 'responder@example.com',
+        'password' => 'correcthorse10',
+    ]));
+
+    $this->assertNotInstanceOf(WP_Error::class, $result);
+});
+
+test('password login admits a panellist who is not a responder', function () {
+    $credentials = new InMemoryPasswordCredentialRepository();
+    $credentials->seedPassword('panellist@example.com', 'correcthorse10');
+
+    $controller = ($this->controllerWith)(
+        [new MemberStub(
+            personalEmail: 'panellist@example.com',
+            twelfthStepper: false,
+            telephonePanellist: true,
+        )],
+        $credentials,
+    );
+
+    $result = $controller->login(new WP_REST_Request([
+        'email'    => 'panellist@example.com',
         'password' => 'correcthorse10',
     ]));
 

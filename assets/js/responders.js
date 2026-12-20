@@ -193,20 +193,9 @@
     /** What ending this certification would cause; '' when nothing would. */
     function consequences(responder, level) {
         if (responder.certification !== CERTIFIED || level === CERTIFIED) return '';
+        if (responder.twelfth_stepper || responder.is_panellist) return '';
 
-        var parts = [];
-        if (!responder.twelfth_stepper) {
-            parts.push('They will no longer be able to sign in to Reach.');
-        }
-        if (responder.is_panellist) {
-            parts.push('They will stop being a responder panellist.');
-            if (responder.assigned_count === 1) {
-                parts.push('1 responder is assigned to them.');
-            } else if (responder.assigned_count > 1) {
-                parts.push(responder.assigned_count + ' responders are assigned to them.');
-            }
-        }
-        return parts.join(' ');
+        return 'They will no longer be able to sign in to Reach.';
     }
 
     function updateWarning() {
@@ -251,7 +240,6 @@
             request('/' + editing.id + '/certification', 'POST', { certification: level })
                 .then(function (body) {
                     editing.certification = body.certification;
-                    if (body.certification !== CERTIFIED) editing.is_panellist = false;
                     dialog.close();
                     render();
                     setStatus(statusEl, editing.name + ' is now ' + (level === 'None' ? 'not certified' : level) + '.', 'success');

@@ -531,7 +531,13 @@
                     <td>How far through the certification process a responder has got — see
                     <a href="#certification">below</a>.</td>
                     <td>A responder needs <span class="badge badge-on">Certified</span>; makes no difference to a
-                    12th stepper.</td>
+                    12th stepper or a panellist.</td>
+                </tr>
+                <tr>
+                    <td><strong>Responder&nbsp;Panellist</strong></td>
+                    <td>Looks after telephone responders: adds them, and changes their certification. Does not have
+                    to be one.</td>
+                    <td>Can sign in.</td>
                 </tr>
                 </tbody>
             </table>
@@ -619,7 +625,7 @@
     <section id="certification">
         <h2>The Certification Stages</h2>
         <p>Certification is a single choice on the member record with five values. Only the last one lets a
-        telephone responder sign in to Reach. A member who is also a 12th stepper can sign in either way.</p>
+        telephone responder sign in to Reach. A member who is also a 12th stepper or a panellist can sign in either way.</p>
 
         <table class="status-table">
             <thead><tr><th>Stage</th><th>Meaning</th><th>Responder can sign in</th></tr></thead>
@@ -635,7 +641,7 @@
         <div class="callout warning">
             <span class="callout-icon">⚠️</span>
             <div>Moving somebody <em>back</em> from <strong>Certified</strong> takes effect at their very next
-            request — unless they are also a 12th stepper, they are signed out of Reach.</div>
+            request — unless they are also a 12th stepper or a panellist, they are signed out of Reach.</div>
         </div>
 
         <p>A member who is not flagged as a telephone responder has no certification at all: the field is hidden,
@@ -653,13 +659,13 @@
         <ul>
             <li><strong>Add a responder.</strong> They start at <em>None</em>, with that panellist assigned to them.</li>
             <li><strong>Change anyone's certification</strong>, including their own. Reach warns first if the
-            change will stop somebody signing in, or stop them being a panellist.</li>
+            change will stop somebody signing in.</li>
             <li><strong>Resend the privacy email</strong> to somebody who has not accepted yet.</li>
         </ul>
 
-        <p>To make somebody a panellist, tick <strong>Responder Panellist</strong> on their member record. It only
-        counts while they are a telephone responder <em>and</em> <strong>Certified</strong>: losing the
-        certification ends it. To give an existing responder a different panellist, change
+        <p>To make somebody a panellist, set <strong>Responder Panellist</strong> to <strong>Yes</strong> on their
+        member record. That is enough for them to sign in: they do not have to be a telephone responder, or
+        certified. To give an existing responder a different panellist, change
         <strong>Assigned Panellist</strong> on the responder's record; that is not done in Reach.</p>
 
         <h3>Applying and recommending</h3>
@@ -738,7 +744,7 @@
         <table class="status-table">
             <thead><tr><th>What they see</th><th>What it actually means</th></tr></thead>
             <tbody>
-            <tr><td>Not eligible / we can't find you</td><td>The verified email matches no member, or matches a member who is neither a 12th stepper nor a telephone responder. Fix the member record.</td></tr>
+            <tr><td>Not eligible / we can't find you</td><td>The verified email matches no member, or matches a member who is not a 12th stepper, a certified telephone responder or a panellist. Fix the member record.</td></tr>
             <tr><td>We need your email address</td><td>They declined to share their email with Facebook, so Facebook handed over an anonymised relay address that can't receive mail. They should sign in again and share it, or use another provider.</td></tr>
             <tr><td>Sign-in failed</td><td>The attempt expired or went wrong in transit. Trying again usually fixes it.</td></tr>
             </tbody>
@@ -776,13 +782,13 @@
             <tr>
                 <td>Certification has lapsed, or is under review</td>
                 <td>Change <strong>Responder Certification</strong> away from <em>Certified</em>.</td>
-                <td>Unless they are also a 12th stepper, they can no longer sign in to Reach.</td>
+                <td>Unless they are also a 12th stepper or a panellist, they can no longer sign in to Reach.</td>
             </tr>
             <tr>
                 <td>Taking a break from the helpline</td>
                 <td>Switch <strong>Telephone Responder</strong> off.</td>
-                <td>They disappear from the rota's assignment list. If they are not also a 12th stepper, they can
-                no longer sign in to Reach.</td>
+                <td>They disappear from the rota's assignment list. Unless they are also a 12th stepper or a
+                panellist, they can no longer sign in to Reach.</td>
             </tr>
             <tr>
                 <td>Left the fellowship / record deleted</td>
