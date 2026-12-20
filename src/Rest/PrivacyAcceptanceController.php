@@ -11,8 +11,11 @@ if (!defined('ABSPATH')) {
 use Reach\Core\RateLimiter;
 use Reach\Responders\Actor;
 use Reach\Responders\PrivacyInvitations;
+use Reach\Session\CurrentSession;
+use Reach\Session\SessionCsrf;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Scrutiny\Privacy\PersonalDataFields;
+use Unity\Members\Interfaces\Member;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -23,14 +26,19 @@ use function register_rest_route;
 use function rest_ensure_response;
 
 /**
- * Record a responder pressing "I accept" on the page their email linked to.
+ * Record somebody pressing "I accept" under the privacy policy.
  *
  *   POST /reach/v1/privacy-acceptance { "token": "...", "policy": "..." }
+ *   POST /reach/v1/privacy-acceptance/signed-in { "policy": "..." }
  *
- * Public: the responder is usually not certified yet, so cannot sign in. The
- * emailed token is the proof of who they are, and there is no cookie for
- * another site to borrow. `policy` is the fingerprint of the wording that was
- * on the page, so nobody is recorded as accepting a version they did not see.
+ * The first is for the page an email linked to. It is public, because the
+ * responder is usually not certified yet and so cannot sign in. The emailed
+ * token is the proof of who they are, and there is no cookie for another site
+ * to borrow. The second is for somebody signed in, who is asked before
+ * anything else.
+ *
+ * `policy` is the fingerprint of the wording that was on the page, so nobody
+ * is recorded as accepting a version they did not see.
  */
 final class PrivacyAcceptanceController
 {
@@ -42,6 +50,8 @@ final class PrivacyAcceptanceController
 
     public function __construct(
         private readonly PrivacyInvitations $invitations,
+        private readonly CurrentSession $session,
+        private readonly SessionCsrf $csrf,
         private readonly RateLimiter $rateLimiter,
         private readonly AuditLogger $auditLogger,
     ) {
@@ -68,6 +78,44 @@ final class PrivacyAcceptanceController
             'permission_callback' => '__return_true',
             'args'                => ['token' => $text, 'policy' => $text],
         ]);
+
+        register_rest_route(self::NAMESPACE, '/privacy-acceptance/signed-in', [
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => [$this, 'acceptSignedIn'],
+            'permission_callback' => [$this, 'requireSession'],
+            'args'                => ['policy' => $text],
+        ]);
+    }
+
+    public function requireSession(WP_REST_Request $request): bool|WP_Error
+    {
+        $session = $this->session->get();
+        if ($session === null) {
+            return new WP_Error('reach_not_authenticated', 'Sign in to use Reach.', ['status' => 401]);
+        }
+
+        if (!$this->csrf->verify($request, $session)) {
+            return new WP_Error(
+                'reach_invalid_session_token',
+                'That request could not be verified. Please reload the page and try again.',
+                ['status' => 403],
+            );
+        }
+
+        return true;
+    }
+
+    public function acceptSignedIn(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $member = $this->session->member()
+            ?? throw new \LogicException('No signed-in member: a permission check was missed.');
+
+        // Pressed twice, or in two tabs. The first one stands.
+        if ($member->isGdprAccepted()) {
+            return rest_ensure_response(['accepted' => true]);
+        }
+
+        return $this->record($member, $request, PrivacyInvitations::METHOD_SIGNED_IN, 'when signing in');
     }
 
     public function accept(WP_REST_Request $request): WP_REST_Response|WP_Error
@@ -89,6 +137,16 @@ final class PrivacyAcceptanceController
             );
         }
 
+        return $this->record($member, $request, PrivacyInvitations::METHOD, 'from an emailed link');
+    }
+
+    /** @param string $how How they accepted, for the audit log. */
+    private function record(
+        Member $member,
+        WP_REST_Request $request,
+        string $method,
+        string $how
+    ): WP_REST_Response|WP_Error {
         $policy = $this->invitations->policy();
         if (
             $policy === null
@@ -101,7 +159,7 @@ final class PrivacyAcceptanceController
             );
         }
 
-        if (!$this->invitations->accept($member, $policy)) {
+        if (!$this->invitations->accept($member, $policy, $method)) {
             return new WP_Error(
                 'reach_not_saved',
                 'That could not be saved. Please try again.',
@@ -115,8 +173,9 @@ final class PrivacyAcceptanceController
             $member->getId(),
             PersonalDataFields::GDPR_ACCEPTED,
             Actor::detail($member, sprintf(
-                'Accepted privacy policy version %s from an emailed link',
-                mb_substr($policy->getVersion(), 0, 40, 'UTF-8')
+                'Accepted privacy policy version %s %s',
+                mb_substr($policy->getVersion(), 0, 40, 'UTF-8'),
+                $how
             ))
         );
 

@@ -102,6 +102,15 @@ test('a gated page renders signin when there is no session', function (string $p
     );
 })->with('gatedPages');
 
+test('a gated page waits for the privacy policy to be accepted', function (string $page) {
+    $this->assertSame(template('accept-privacy'), PageRouter::templateFor($page, true, true));
+    $this->assertSame(template('signin'), PageRouter::templateFor($page, false, true));
+})->with('gatedPages');
+
+test('a public page does not wait for the privacy policy', function (string $page) {
+    $this->assertSame(template($page), PageRouter::templateFor($page, true, true));
+})->with('publicPages');
+
 test('a gated page renders itself for a signed in visitor', function (string $page) {
     $this->assertSame(
         template($page),

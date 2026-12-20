@@ -24,6 +24,9 @@ use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyRepository;
  * Only the hash of the link's token is kept, on the member's own record, so it
  * goes when they do. A new email replaces the old link, and accepting uses it
  * up.
+ *
+ * Somebody who can already sign in needs no link: they are asked when they do,
+ * see {@see awaiting()}.
  */
 final class PrivacyInvitations
 {
@@ -33,6 +36,7 @@ final class PrivacyInvitations
 
     /** How acceptance was given, as recorded on the member. */
     public const METHOD = 'email';
+    public const METHOD_SIGNED_IN = 'reach';
 
     private const LIFETIME = 30 * 24 * 60 * 60;
 
@@ -50,6 +54,15 @@ final class PrivacyInvitations
         $policy = $this->policies->findActive();
 
         return $policy !== null && trim($policy->getPolicy()) !== '' ? $policy : null;
+    }
+
+    /**
+     * The policy to ask $member to accept now that they are signed in; null
+     * when they have accepted one, or there is none.
+     */
+    public function awaiting(?Member $member): ?PrivacyPolicy
+    {
+        return $member !== null && !$member->isGdprAccepted() ? $this->policy() : null;
     }
 
     /**
@@ -99,14 +112,14 @@ final class PrivacyInvitations
      *
      * @return bool False when it could not be saved; the link still works.
      */
-    public function accept(Member $member, PrivacyPolicy $policy): bool
+    public function accept(Member $member, PrivacyPolicy $policy, string $method = self::METHOD): bool
     {
         $saved = $this->members->update($this->revisor->revise(
             $member,
             gdprAccepted: true,
             gdprAcceptedAt: gmdate('Y-m-d H:i:s'),
             gdprAcceptanceVersion: $policy->getVersion(),
-            gdprAcceptanceMethod: self::METHOD,
+            gdprAcceptanceMethod: $method,
             gdprAcceptanceStatement: $policy->getPolicy(),
         ));
 

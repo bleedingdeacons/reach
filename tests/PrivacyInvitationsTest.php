@@ -10,6 +10,10 @@ use Reach\Responders\InvitationResult;
 use Reach\Responders\PrivacyInvitationMailer;
 use Reach\Responders\PrivacyInvitations;
 use Reach\Rest\PrivacyAcceptanceController;
+use Reach\Session\CurrentSession;
+use Reach\Session\SessionCookie;
+use Reach\Session\SessionCsrf;
+use Reach\Session\SessionRevocationList;
 use Reach\Tests\Fixtures\FakeMemberRevisor;
 use Reach\Tests\Fixtures\FakePrivacyPolicyRepository;
 use Reach\Tests\Fixtures\MemberStub;
@@ -27,6 +31,7 @@ use WP_REST_Request;
 beforeEach(function () {
     WpState::$mail = [];
     WpState::$mailResult = true;
+    $_COOKIE = [];
 
     $this->anna = new MemberStub(
         'anna@example.com',
@@ -38,7 +43,8 @@ beforeEach(function () {
         gdprAccepted: false
     );
     $this->mary = new MemberStub('mary@example.com', id: 10, anonymousName: 'Mary');
-    $this->members = new StoringMemberRepository([$this->anna, $this->mary]);
+    $this->stan = new MemberStub('stan@example.com', id: 20, anonymousName: 'Stan', gdprAccepted: false);
+    $this->members = new StoringMemberRepository([$this->anna, $this->mary, $this->stan]);
     $this->policies = new FakePrivacyPolicyRepository(FakePrivacyPolicyRepository::policy(
         '<h2>Your data</h2><p>We keep it safe &amp; sound.<br>Always.</p><ul><li>Names</li><li>Numbers</li></ul>'
         . '<p>See <a href="https://example.org/rights">your rights</a>.</p>'
@@ -50,7 +56,15 @@ beforeEach(function () {
         new PrivacyInvitationMailer()
     );
     $this->audit = new SpyAuditLogger();
-    $this->controller = new PrivacyAcceptanceController($this->invitations, new RateLimiter(), $this->audit);
+    // One for each request: the session remembers who it belongs to.
+    $this->newController = fn (): PrivacyAcceptanceController => new PrivacyAcceptanceController(
+        $this->invitations,
+        new CurrentSession(new SessionCookie(), $this->members, new SessionRevocationList()),
+        new SessionCsrf(),
+        new RateLimiter(),
+        $this->audit
+    );
+    $this->controller = ($this->newController)();
 
     // Email Anna, and take the token out of the link as she would.
     $this->emailAnna = function (): string {
@@ -58,6 +72,17 @@ beforeEach(function () {
         preg_match('/token=([0-9a-f]+)/', (string) end(WpState::$mail)['message'], $matches);
 
         return $matches[1];
+    };
+    // A request from Stan, who has signed in but not accepted.
+    $this->asStan = function (?string $policy = null): WP_REST_Request {
+        $session = $this->sessionFor('stan@example.com');
+        $_COOKIE[SessionCookie::COOKIE_NAME] = (new SessionCookie())->sign($session);
+        $request = new WP_REST_Request([
+            'policy' => $policy ?? PrivacyInvitations::fingerprint($this->policies->active),
+        ]);
+        $request->set_header(SessionCsrf::HEADER, (new SessionCsrf())->mint($session));
+
+        return $request;
     };
     $this->accept = fn (string $token, ?string $policy = null) => $this->controller->accept(new WP_REST_Request([
         'token'  => $token,
@@ -215,6 +240,79 @@ test('guessing at links is limited', function () {
     }
 
     expect(($this->accept)(($this->emailAnna)())->get_error_code())->toBe('reach_rate_limited');
+});
+
+// ── Accepting when signed in ──────────────────────────────────────────
+
+test('only somebody who has not accepted is asked, and only if there is a policy', function () {
+    expect($this->invitations->awaiting($this->stan))->toBe($this->policies->active)
+        ->and($this->invitations->awaiting($this->mary))->toBeNull()
+        ->and($this->invitations->awaiting(null))->toBeNull();
+
+    $this->policies->active = null;
+    expect($this->invitations->awaiting($this->stan))->toBeNull();
+});
+
+test('accepting when signed in is recorded as that', function () {
+    $request = ($this->asStan)();
+
+    expect($this->controller->requireSession($request))->toBeTrue()
+        ->and($this->controller->acceptSignedIn($request)->get_data())->toBe(['accepted' => true]);
+
+    $stan = $this->members->findById(20);
+    expect($stan->isGdprAccepted())->toBeTrue()
+        ->and($stan->getGdprAcceptanceMethod())->toBe('reach')
+        ->and($stan->getGdprAcceptanceVersion())->toBe('3')
+        ->and($stan->getGdprAcceptanceStatement())->toBe($this->policies->active->getPolicy())
+        ->and($this->audit->entries)->toHaveCount(1)
+        ->and($this->audit->entries[0]['detail'])
+        ->toBe('caller:Stan#20;result:Accepted privacy policy version 3 when signing in');
+
+    // Again, from another tab.
+    expect(($this->newController)()->acceptSignedIn($request)->get_data())->toBe(['accepted' => true])
+        ->and($this->audit->entries)->toHaveCount(1);
+});
+
+test('a policy other than the one they were shown is not accepted when signed in', function () {
+    $result = $this->controller->acceptSignedIn(($this->asStan)('something-else'));
+
+    expect($result->get_error_code())->toBe('reach_policy_changed')
+        ->and($this->members->findById(20)->isGdprAccepted())->toBeFalse();
+});
+
+test('accepting that way needs a session', function () {
+    expect($this->controller->requireSession(new WP_REST_Request([]))->get_error_data()['status'])->toBe(401);
+});
+
+test('accepting that way needs the session token', function () {
+    ($this->asStan)();
+
+    expect($this->controller->requireSession(new WP_REST_Request([]))->get_error_data()['status'])->toBe(403);
+});
+
+test('somebody signed in is shown the policy, with a way out', function () {
+    defined('REACH_PLUGIN_URL') || define('REACH_PLUGIN_URL', 'https://example.test/wp-content/plugins/reach/');
+    defined('REACH_VERSION') || define('REACH_VERSION', '0.0.0-test');
+    $session = $this->sessionFor('stan@example.com');
+    $sessionToken = 'the-token';
+    $policy = $this->policies->active;
+
+    ob_start();
+    try {
+        require dirname(__DIR__) . '/templates/accept-privacy.php';
+    } finally {
+        $html = (string) ob_get_clean();
+    }
+
+    expect($html)->toContain(
+        '<h2>Your data</h2>',
+        'version 3',
+        'I accept',
+        'Sign out',
+        'stan@example.com',
+        'signed-in"',
+        'sessionToken: "the-token"'
+    );
 });
 
 // ── The page ──────────────────────────────────────────────────────────

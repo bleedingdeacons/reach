@@ -11,9 +11,10 @@ if (!defined('ABSPATH')) {
 use function is_email;
 
 /**
- * What somebody typed to apply to be a telephone responder, checked.
+ * What somebody typed into the Apply or Recommend form, checked.
  *
- * The same rules as {@see ResponderDetails}, worded for the person themselves.
+ * The same rules as {@see ResponderDetails}, with a home group as well. Worded
+ * to suit both somebody applying and somebody recommending someone else.
  * The browser checks them first; this is the check that counts.
  */
 final class ApplicationDetails
@@ -45,28 +46,28 @@ final class ApplicationDetails
         $errors = [];
 
         if ($name === '') {
-            $errors['name'] = 'Enter your anonymous name.';
+            $errors['name'] = 'Enter an anonymous name.';
         } elseif (mb_strlen($name, 'UTF-8') > ResponderDetails::NAME_MAX) {
             $errors['name'] = sprintf('Keep the name to %d characters or fewer.', ResponderDetails::NAME_MAX);
         }
 
         if ($mobile === '') {
-            $errors['mobile'] = 'Enter your mobile number.';
+            $errors['mobile'] = 'Enter a mobile number.';
         } elseif (!ResponderDetails::isPhoneNumber($mobile)) {
             $errors['mobile'] = 'That does not look like a phone number.';
         }
 
         if ($email === '') {
-            $errors['email'] = 'Enter your email address.';
+            $errors['email'] = 'Enter an email address.';
         } elseif (strlen($email) > ResponderDetails::EMAIL_MAX || is_email($email) === false) {
             $errors['email'] = 'That does not look like an email address.';
         } elseif (ResponderDetails::isIntergroupAddress($email)) {
-            $errors['email'] = 'Enter your own email address. An intergroup address goes to whoever '
-                . 'holds the position, not to you.';
+            $errors['email'] = 'Enter a personal email address. An intergroup address goes to whoever '
+                . 'holds the position.';
         }
 
         if (!isset($groups[$groupId])) {
-            $errors['group'] = 'Choose your home group.';
+            $errors['group'] = 'Choose a home group.';
         }
 
         return $errors !== [] ? $errors : new self($name, $mobile, $email, $groupId);
