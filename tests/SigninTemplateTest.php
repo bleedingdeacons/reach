@@ -18,7 +18,7 @@ use Brain\Monkey\Functions;
  */
 
 /** Render templates/signin.php for an iPhone visitor with Apple configured. */
-function renderSigninForIphone(): string
+function renderSigninForIphone(bool $isSuspended = false): string
 {
     // Defined by reach.php in production, which a unit test never loads.
     defined('REACH_PLUGIN_URL') || define('REACH_PLUGIN_URL', 'https://example.test/wp-content/plugins/reach/');
@@ -37,6 +37,27 @@ function renderSigninForIphone(): string
 
     return $html;
 }
+
+test('a refused suspended member gets the reason and no sign-in controls', function () {
+    $_GET['reach_error'] = 'suspended';
+    try {
+        $html = renderSigninForIphone();
+    } finally {
+        unset($_GET['reach_error']);
+    }
+
+    expect($html)->toContain('Your certification is suspended', 'reach-back')
+        ->not->toContain('id="reach-login-form"');
+});
+
+test('a member suspended while signed in is told, and can still sign in as somebody else', function () {
+    expect(renderSigninForIphone(isSuspended: true))
+        ->toContain('Your certification is suspended', 'id="reach-login-form"');
+});
+
+test('nobody else is told anything about a suspension', function () {
+    expect(renderSigninForIphone())->not->toContain('suspended');
+});
 
 test('the sign-in page has an Apply button leading to the form', function () {
     expect(renderSigninForIphone())

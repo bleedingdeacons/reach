@@ -331,7 +331,7 @@ final class OAuthController
         }
 
         if (!OutreachEligibility::permits($member)) {
-            return $this->appleRefusal('not_eligible');
+            return OutreachEligibility::refusal($member);
         }
 
         if ($result->shouldLink) {
@@ -428,8 +428,8 @@ final class OAuthController
      * Gate sign-in on the member's role.
      *
      * A verified identity whose email doesn't match any member, matches
-     * a member with no outreach role, or matches an uncertified responder
-     * who is not a panellist, is rejected here so the session cookie is never minted.
+     * a member with no outreach role, or matches a suspended member or an
+     * uncertified responder who is not a panellist, is rejected here so the session cookie is never minted.
      * That keeps the downstream code (NearestMembersController,
      * CallAttemptController) able to assume any authenticated session
      * belongs to someone entitled to use Reach.
@@ -445,14 +445,8 @@ final class OAuthController
     private function assertMemberAllowed(VerifiedIdentity $identity): ?WP_Error
     {
         $member = $this->members->findByEmail($identity->email);
-        if (!OutreachEligibility::permits($member)) {
-            return new WP_Error(
-                'reach_not_eligible',
-                'This account is not registered to use Reach. Please contact your intergroup if you believe this is in error.',
-                ['status' => 403]
-            );
-        }
-        return null;
+
+        return OutreachEligibility::permits($member) ? null : OutreachEligibility::refusal($member);
     }
 
     /**

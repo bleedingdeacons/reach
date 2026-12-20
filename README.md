@@ -71,7 +71,7 @@ flow below.
 
 **Sign-in refusals are friendly pages, not JSON.** When the server-side
 callback can prove who someone is but can't let them in — an
-unregistered member (`not_eligible`), an unusable relay address
+unregistered member (`not_eligible`), a suspended one (`suspended`), an unusable relay address
 (`email_required`), or a failed/expired attempt (`signin_failed`) — it
 redirects the browser back to `/reach/signin?reach_error=<code>`
 instead of returning a raw `WP_Error`. The sign-in template maps each
@@ -154,6 +154,8 @@ No WordPress users are created. There is no server-side session table. The cooki
 ## Responders
 
 A **responder** is any member ticked Telephone Responder, whatever their certification. A **panellist** is any member with Responder Panellist set to Yes (`Member::isTelephonePanellist()`), who need not be a responder, or certified. Being one is enough to sign in, and Reach asks on every request.
+
+A member whose certification is **Suspended** cannot sign in, whatever else they are, and taking Telephone Responder off them does not change that. Anyone already signed in is stopped at their next request. The sign-in page tells them why, but only once they have proved the email is theirs: a wrong password and a password-reset request answer as they do for anybody.
 
 - A responder a panellist adds starts with certification None, assigned to that panellist. The email address and anonymous name must not already be in use, and intergroup addresses are refused, as in WordPress (Reach applies Amber's `amber_intergroup_email_domains` filter).
 - Nobody can be moved to Certified until they have accepted the privacy policy. Anyone already certified is unaffected.

@@ -120,6 +120,37 @@ test('panellist is admitted as an uncertified responder', function (ResponderCer
     )));
 })->with('uncertifiedStates');
 
+test('suspended member is refused whatever else they are', function (bool $twelfth, bool $responder, bool $panellist) {
+    $member = new MemberStub(
+        personalEmail: 'a@example.com',
+        twelfthStepper: $twelfth,
+        telephoneResponder: $responder,
+        responderCertification: ResponderCertification::Suspended,
+        telephonePanellist: $panellist,
+    );
+
+    $this->assertFalse(OutreachEligibility::permits($member));
+    $this->assertTrue(OutreachEligibility::isSuspended($member));
+    $this->assertSame('reach_suspended', OutreachEligibility::refusal($member)->get_error_code());
+})->with([
+    'responder'            => [false, true, false],
+    'twelfth stepper too'  => [true, true, false],
+    'panellist too'        => [false, true, true],
+    // Taking the role off leaves the stage stored, so it must not let them in.
+    'no longer responder'  => [true, false, true],
+]);
+
+test('only a suspension is refused as one', function () {
+    $this->assertFalse(OutreachEligibility::isSuspended(null));
+    $this->assertSame('reach_not_eligible', OutreachEligibility::refusal(null)->get_error_code());
+    $this->assertSame('reach_not_eligible', OutreachEligibility::refusal(new MemberStub(
+        personalEmail: 'a@example.com',
+        twelfthStepper: false,
+        telephoneResponder: true,
+        responderCertification: ResponderCertification::Pending,
+    ))->get_error_code());
+});
+
 test('member with no role is refused', function () {
     $this->assertFalse(OutreachEligibility::permits(
         new MemberStub(personalEmail: 'a@example.com', twelfthStepper: false),
@@ -159,6 +190,35 @@ test('password login refuses an uncertified responder', function () {
     $this->assertInstanceOf(WP_Error::class, $result);
     $this->assertSame('reach_not_eligible', $result->get_error_code());
     $this->assertSame(403, $result->get_error_data()['status'] ?? null);
+});
+
+test('password login tells a suspended member so, but only with the right password', function () {
+    $credentials = new InMemoryPasswordCredentialRepository();
+    $credentials->seedPassword('suspended@example.com', 'correcthorse10');
+
+    $controller = ($this->controllerWith)(
+        [new MemberStub(
+            personalEmail: 'suspended@example.com',
+            twelfthStepper: true,
+            telephoneResponder: true,
+            responderCertification: ResponderCertification::Suspended,
+        )],
+        $credentials,
+    );
+    $login = static fn (string $password) => $controller->login(new WP_REST_Request([
+        'email'    => 'suspended@example.com',
+        'password' => $password,
+    ]));
+
+    $refused = $login('correcthorse10');
+    $this->assertInstanceOf(WP_Error::class, $refused);
+    $this->assertSame('reach_suspended', $refused->get_error_code());
+    $this->assertSame(403, $refused->get_error_data()['status'] ?? null);
+    $this->assertStringContainsString('suspended', $refused->get_error_message());
+
+    $guessed = $login('wrong-password');
+    $this->assertInstanceOf(WP_Error::class, $guessed);
+    $this->assertSame('reach_invalid_credentials', $guessed->get_error_code());
 });
 
 test('password login still admits a certified responder', function () {

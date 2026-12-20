@@ -201,6 +201,7 @@ test('a member at any other stage is left exactly as they are', function (Respon
 })->with([
     'applied'     => [ResponderCertification::Applied],
     'in training' => [ResponderCertification::InTraining],
+    'suspended'   => [ResponderCertification::Suspended],
     'pending'     => [ResponderCertification::Pending],
     'certified'   => [ResponderCertification::Certified],
 ]);
