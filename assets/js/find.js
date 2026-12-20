@@ -483,8 +483,8 @@
             if (m.accepts && m.accepts.length) {
                 chipRow('Accepts calls from:', m.accepts.map(acceptsLabel));
             }
-            // Nothing is said when these are blank: that means nobody has
-            // recorded it, not that they have no transport or no time.
+            // "All" when no times are set. Nothing is said about having no
+            // transport: it may only mean that nobody has recorded it.
             if (m.availability && m.availability.length) {
                 chipRow('Available:', m.availability);
             }

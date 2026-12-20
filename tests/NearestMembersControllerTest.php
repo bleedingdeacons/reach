@@ -269,7 +269,7 @@ test('each result says whether they have transport and when they are available',
     $members = $response->get_data()['members'];
 
     expect(array_column($members, 'has_transport', 'id'))->toBe([1 => true, 2 => false])
-        ->and(array_column($members, 'availability', 'id'))->toBe([1 => ['Evening', 'Weekends'], 2 => []]);
+        ->and(array_column($members, 'availability', 'id'))->toBe([1 => ['Evening', 'Weekends'], 2 => ['All']]);
 });
 
 test('non twelfth stepper viewer is still named', function () {
