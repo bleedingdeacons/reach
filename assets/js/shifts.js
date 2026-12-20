@@ -108,6 +108,105 @@
         });
     }
 
+    // --- Contacting whoever is on a shift -----------------------------------
+
+    // The same two icons as the find page (Material Symbols, 24px viewbox).
+    var ICON_PATHS = {
+        call:    'M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.24.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z',
+        message: 'M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z'
+    };
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function icon(name) {
+        var svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        svg.classList.add('reach-icon');
+        var path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', ICON_PATHS[name]);
+        path.setAttribute('fill', 'currentColor');
+        svg.appendChild(path);
+        return svg;
+    }
+
+    // Numbers already fetched, by member ID; null for somebody without one.
+    // Every fetch is audited as a look at that number, so each is asked for
+    // once per visit rather than again on every change of day.
+    var contacts = {};
+
+    function reach(path, method, keepalive, data) {
+        var headers = { 'Accept': 'application/json', 'X-Reach-Token': cfg.sessionToken || '' };
+        if (data) { headers['Content-Type'] = 'application/json'; }
+        return fetch(String(cfg.respondersUrl || '') + path, {
+            method: method,
+            credentials: 'same-origin',
+            headers: headers,
+            keepalive: keepalive,
+            body: data ? JSON.stringify(data) : undefined
+        });
+    }
+
+    function contactLink(scheme, iconName, via, id, label) {
+        var a = document.createElement('a');
+        a.className = 'reach-shift__contact';
+        a.href = scheme + ':' + contacts[id].number.replace(/[^0-9+]/g, '');
+        a.setAttribute('aria-label', label);
+        a.appendChild(icon(iconName));
+        a.addEventListener('click', function () {
+            // keepalive: the dialler may take over the page before this is
+            // sent. Ringing does not wait for it, or depend on it.
+            reach('/' + id + '/call', 'POST', true, { via: via }).catch(function () {});
+        });
+        return a;
+    }
+
+    /** Turn the names of people with a number into links to it. */
+    function linkNames() {
+        Array.prototype.forEach.call(listEl.querySelectorAll('[data-member]'), function (el) {
+            var id = el.getAttribute('data-member');
+            var contact = contacts[id];
+            if (!contact) { return; }
+
+            var name = el.textContent;
+            var group = document.createElement('span');
+            group.className = 'reach-shift__contacts';
+
+            var call = contactLink('tel', 'call', 'rota-call', id, 'Ring ' + name);
+            call.appendChild(document.createTextNode(name));
+            group.appendChild(call);
+
+            if (contact.can_text) {
+                group.appendChild(contactLink('sms', 'message', 'rota-text', id, 'Send a text message to ' + name));
+            }
+
+            el.parentNode.replaceChild(group, el);
+        });
+    }
+
+    // The rota is shown without waiting for this, and stays as plain names if
+    // it fails: the numbers are an extra, not what the page is for.
+    function loadContacts(shifts) {
+        linkNames();
+
+        var missing = [];
+        (shifts || []).forEach(function (s) {
+            var id = String(s.assignee_id || '');
+            if (id && !s.is_mine && s.assignee && !(id in contacts) && missing.indexOf(id) === -1) {
+                missing.push(id);
+            }
+        });
+        if (!missing.length) { return; }
+
+        reach('/contacts/' + missing.join(','), 'GET', false).then(function (r) {
+            return r.ok ? r.json() : Promise.reject();
+        }).then(function (body) {
+            missing.forEach(function (id) { contacts[id] = null; });
+            (body.contacts || []).forEach(function (c) { contacts[String(c.id)] = c; });
+            linkNames();
+        }).catch(function () { /* names stay as they are */ });
+    }
+
     // --- Rendering ----------------------------------------------------------
 
     function render(shifts) {
@@ -149,6 +248,9 @@
                 var taken = document.createElement('span');
                 taken.className = 'reach-shift__taken';
                 taken.textContent = s.is_mine ? 'You' : (s.assignee || 'Taken');
+                if (s.assignee_id && s.assignee && !s.is_mine) {
+                    taken.setAttribute('data-member', String(s.assignee_id));
+                }
 
                 // Badge + Remove live in a right-aligned actions cluster
                 // that always follows the body, so the order is always
@@ -234,6 +336,7 @@
                 return;
             }
             render(resp.body);
+            loadContacts(resp.body);
         }).catch(function (e) {
             if (e && e.handled) { return; }
             if (seq !== loadSeq) { return; }

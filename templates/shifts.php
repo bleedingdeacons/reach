@@ -69,6 +69,7 @@ $homeUrl    = esc_url(home_url('/reach/home'));
     <script>
         window.REACH_CONFIG = {
             trustedBase: <?php echo wp_json_encode(esc_url_raw(rest_url('trusted/v1'))); ?>,
+            respondersUrl: <?php echo wp_json_encode(esc_url_raw(rest_url('reach/v1/responders'))); ?>,
             signOutUrl: <?php echo wp_json_encode($signOutUrl); ?>,
             signInUrl: <?php echo wp_json_encode($signInUrl); ?>,
             sessionToken: <?php echo wp_json_encode($sessionToken); ?>,

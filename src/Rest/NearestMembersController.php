@@ -18,6 +18,7 @@ use Reach\Resolution\ScoredMember;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCsrf;
 use Scrutiny\Audit\Interfaces\AuditLogger;
+use Unity\Members\Availability;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -370,6 +371,11 @@ final class NearestMembersController
                     // their behaviour is unchanged.
                     'area'              => $scored->matchedArea ?? $m->getArea(),
                     'accepts'           => $m->getAccepts(),
+                    'has_transport'     => $m->hasTransport(),
+                    'availability'      => array_map(
+                        static fn (Availability $time): string => $time->label(),
+                        $m->getAvailability()
+                    ),
                     'preferred'         => $scored->preferred,
                     'mobile_number'     => $m->getMobileNumber(),
                     'landline_number'   => $m->getLandlineNumber(),

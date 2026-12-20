@@ -38,6 +38,7 @@ use function rest_ensure_response;
  * Endpoints
  * ---------
  *   GET  /reach/v1/responders                      everyone signed in
+ *   GET  /reach/v1/responders/contacts/{ids}       everyone signed in
  *   POST /reach/v1/responders/{id}/call            everyone signed in
  *   POST /reach/v1/responders                      panellists
  *   POST /reach/v1/responders/{id}/certification   panellists
@@ -62,11 +63,19 @@ final class RespondersController
 
     private const HOUR = 60 * 60;
 
+    /** A tap on the rota, where a mobile is used before a landline. */
+    private const VIA_ROTA_CALL = 'rota-call';
+    private const VIA_ROTA_TEXT = 'rota-text';
+
     /** Requests allowed per viewer per hour. */
     private const LIST_MAX = 60;
     private const CALL_MAX = 300;
+    private const CONTACTS_MAX = 300;
     private const CREATE_MAX = 20;
     private const CERTIFY_MAX = 60;
+
+    /** Responders whose numbers can be asked for at once: far more than a day has shifts. */
+    private const CONTACTS_AT_ONCE = 50;
 
     /** Privacy emails allowed to any one responder per hour. */
     private const EMAIL_MAX = 3;
@@ -125,11 +134,35 @@ final class RespondersController
             ],
         ]);
 
+        register_rest_route(self::NAMESPACE, '/responders/contacts/(?P<ids>\d+(?:,\d+)*)', [
+            'methods'             => WP_REST_Server::READABLE,
+            'callback'            => [$this, 'contacts'],
+            'permission_callback' => [$this, 'requireSession'],
+            'args'                => [
+                'ids' => [
+                    'type'              => 'string',
+                    'required'          => true,
+                    'validate_callback' => static fn ($v) => is_string($v)
+                        && preg_match('/^\d+(?:,\d+)*$/D', $v) === 1,
+                ],
+            ],
+        ]);
+
         register_rest_route(self::NAMESPACE, '/responders/(?P<id>\d+)/call', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'call'],
             'permission_callback' => [$this, 'requireSession'],
-            'args'                => ['id' => $id],
+            'args'                => [
+                'id'  => $id,
+                // How they were contacted. Left out by the Responders page,
+                // which rings the number they prefer.
+                'via' => [
+                    'type'              => 'string',
+                    'required'          => false,
+                    'default'           => '',
+                    'validate_callback' => static fn ($v) => in_array($v, ['', self::VIA_ROTA_CALL, self::VIA_ROTA_TEXT], true),
+                ],
+            ],
         ]);
 
         register_rest_route(self::NAMESPACE, '/responders/(?P<id>\d+)/certification', [
@@ -245,6 +278,51 @@ final class RespondersController
         return rest_ensure_response(['panellist' => $isPanellist, 'responders' => $rows]);
     }
 
+    /**
+     * The numbers of the responders named, for the rota.
+     *
+     * Trusted says who is on a shift but never how to reach them. Anyone who is
+     * not a responder, or has no number, is left out of the answer.
+     */
+    public function contacts(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $viewer = $this->viewer();
+        if ($this->overLimit('contacts', self::CONTACTS_MAX)) {
+            return self::tooMany();
+        }
+
+        $ids = array_unique(array_map('intval', explode(',', (string) $request->get_param('ids'))));
+        $contacts = [];
+
+        foreach (array_slice($ids, 0, self::CONTACTS_AT_ONCE) as $id) {
+            $member = $this->members->findById($id);
+            if ($member === null || !$member->isTelephoneResponder()) {
+                continue;
+            }
+
+            [$number, $field] = self::numberForRota($member);
+            if ($number === '') {
+                continue;
+            }
+
+            $this->auditLogger->log(
+                AuditLogger::ACTION_VIEW,
+                AuditLogger::ENTITY_MEMBER,
+                $id,
+                $field,
+                Actor::detail($viewer)
+            );
+
+            $contacts[] = [
+                'id'       => $id,
+                'number'   => $number,
+                'can_text' => $field === PersonalDataFields::MOBILE_NUMBER,
+            ];
+        }
+
+        return rest_ensure_response(['contacts' => $contacts]);
+    }
+
     /** Record that the viewer tapped a responder's number. */
     public function call(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
@@ -252,18 +330,29 @@ final class RespondersController
             return self::tooMany();
         }
 
+        $via = (string) $request->get_param('via');
+        $isText = $via === self::VIA_ROTA_TEXT;
+
         $member = $this->responder($request);
-        [$number, $field] = $member !== null ? self::numberToRing($member) : ['', ''];
-        if ($member === null || $number === '') {
+        [$number, $field] = match (true) {
+            $member === null => ['', ''],
+            $via === ''      => self::numberToRing($member),
+            default          => self::numberForRota($member),
+        };
+        if (
+            $member === null
+            || $number === ''
+            || ($isText && $field !== PersonalDataFields::MOBILE_NUMBER)
+        ) {
             return self::notFound();
         }
 
         $this->auditLogger->log(
-            AuditLogger::ACTION_CALL,
+            $isText ? AuditLogger::ACTION_MESSAGE : AuditLogger::ACTION_CALL,
             AuditLogger::ENTITY_MEMBER,
             $member->getId(),
             $field,
-            Actor::detail($this->viewer(), 'Number tapped')
+            Actor::detail($this->viewer(), $isText ? 'Text message tapped' : 'Number tapped')
         );
 
         return rest_ensure_response(['recorded' => true]);
@@ -455,6 +544,23 @@ final class RespondersController
             : [$mobile, $landline];
 
         return $first[0] !== '' ? $first : $second;
+    }
+
+    /**
+     * The number the rota links to, and the audit field it is.
+     *
+     * Their mobile, as it can be rung or sent a text message. The landline
+     * only when there is no mobile.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function numberForRota(Member $member): array
+    {
+        $mobile = trim($member->getMobileNumber());
+
+        return $mobile !== ''
+            ? [$mobile, PersonalDataFields::MOBILE_NUMBER]
+            : [trim($member->getLandlineNumber()), PersonalDataFields::LANDLINE_NUMBER];
     }
 
     /** The responder a route names; null for anyone who is not one. */

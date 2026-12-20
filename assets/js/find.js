@@ -457,25 +457,39 @@
             }
             li.appendChild(contact);
 
-            if (m.accepts && m.accepts.length) {
-                // Chip rendering rather than a comma-separated string:
-                // comma lists are harder to scan than visually
-                // separated items, especially for dyslexic readers
-                // who tend to fixate on chunks rather than parse
-                // continuously through punctuation.
-                var ac = document.createElement('div');
-                ac.className = 'reach-result__accepts';
-                var acLabel = document.createElement('span');
-                acLabel.className = 'reach-result__accepts-label';
-                acLabel.textContent = 'Accepts calls from:';
-                ac.appendChild(acLabel);
-                m.accepts.forEach(function (a) {
+            // Chip rendering rather than a comma-separated string:
+            // comma lists are harder to scan than visually
+            // separated items, especially for dyslexic readers
+            // who tend to fixate on chunks rather than parse
+            // continuously through punctuation.
+            var chipRow = function (text, chips) {
+                var row = document.createElement('div');
+                row.className = 'reach-result__accepts';
+                if (text) {
+                    var rowLabel = document.createElement('span');
+                    rowLabel.className = 'reach-result__accepts-label';
+                    rowLabel.textContent = text;
+                    row.appendChild(rowLabel);
+                }
+                chips.forEach(function (c) {
                     var chip = document.createElement('span');
                     chip.className = 'reach-result__accepts-chip';
-                    chip.textContent = acceptsLabel(a);
-                    ac.appendChild(chip);
+                    chip.textContent = c;
+                    row.appendChild(chip);
                 });
-                li.appendChild(ac);
+                li.appendChild(row);
+            };
+
+            if (m.accepts && m.accepts.length) {
+                chipRow('Accepts calls from:', m.accepts.map(acceptsLabel));
+            }
+            // Nothing is said when these are blank: that means nobody has
+            // recorded it, not that they have no transport or no time.
+            if (m.availability && m.availability.length) {
+                chipRow('Available:', m.availability);
+            }
+            if (m.has_transport) {
+                chipRow('', ['Has transport']);
             }
 
             // Outcome buttons — only render if the server gave us a

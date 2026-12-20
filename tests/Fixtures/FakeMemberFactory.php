@@ -46,7 +46,9 @@ final class FakeMemberFactory implements MemberFactory
         string $gdprAcceptanceMethod = '',
         string $gdprAcceptanceStatement = '',
         string $updated = '',
-        bool $verified = true
+        bool $verified = true,
+        bool $hasTransport = false,
+        array $availability = []
     ): Member {
         // MemberStub's constructor takes the same parameters by name.
         return new MemberStub(...get_defined_vars());

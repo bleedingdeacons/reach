@@ -44,7 +44,9 @@ final class FakeMemberRevisor implements MemberRevisor
         ?string $gdprAcceptanceVersion = null,
         ?string $gdprAcceptanceMethod = null,
         ?string $gdprAcceptanceStatement = null,
-        ?bool $verified = null
+        ?bool $verified = null,
+        ?bool $hasTransport = null,
+        ?array $availability = null
     ): Member {
         $changes = array_filter(get_defined_vars(), static fn (mixed $value): bool => $value !== null);
         unset($changes['base']);
@@ -76,6 +78,8 @@ final class FakeMemberRevisor implements MemberRevisor
             'gdprAcceptanceMethod'       => $base->getGdprAcceptanceMethod(),
             'gdprAcceptanceStatement'    => $base->getGdprAcceptanceStatement(),
             'verified'                   => $base->isVerified(),
+            'hasTransport'               => $base->hasTransport(),
+            'availability'               => $base->getAvailability(),
         ])) extends MemberStub {
             public ?Member $values = null;
 
