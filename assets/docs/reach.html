@@ -627,13 +627,19 @@
         <p>Certification is a single choice on the member record with six values. Only
         <strong>Certified</strong> lets a telephone responder sign in to Reach. A member who is also a 12th stepper
         or a panellist can sign in at any stage except <strong>Suspended</strong>.</p>
+        <p>A responder <strong>In Training</strong> can sign in to <em>practise</em>. Every page tells them it is
+        training, and everything they see is made up: a Bristol directory of 12th steppers to search, a list of
+        responders to ring (on numbers that ring nobody) and a rota to book and unbook shifts on. Nothing they do
+        reaches a real member, the audit log or the real rota, and nobody else sees their bookings. They see Search,
+        Shift sign-up and Responders; Lookup, Request 12th Step and Recommend are left off. Moving them to
+        <strong>Certified</strong> gives them the real thing at their next click.</p>
 
         <table class="status-table">
             <thead><tr><th>Stage</th><th>Meaning</th><th>Responder can sign in</th></tr></thead>
             <tbody>
             <tr><td><strong>None</strong></td><td>Nothing recorded — either not a responder at all, or not yet started.</td><td><span class="badge badge-off">No</span></td></tr>
             <tr><td><strong>Applied</strong></td><td>Has been put forward, for instance with the <strong>Apply</strong> or <strong>Recommend</strong> button.</td><td><span class="badge badge-off">No</span></td></tr>
-            <tr><td><strong>In Training</strong></td><td>Working through the training.</td><td><span class="badge badge-off">No</span></td></tr>
+            <tr><td><strong>In Training</strong></td><td>Working through the training.</td><td><span class="badge badge-off">To practise</span></td></tr>
             <tr><td><strong>Pending</strong></td><td>Training done, waiting on final sign-off.</td><td><span class="badge badge-off">No</span></td></tr>
             <tr><td><strong>Certified</strong></td><td>Cleared to take helpline calls.</td><td><span class="badge badge-on">Yes</span></td></tr>
             <tr><td><strong>Suspended</strong></td><td>Stood down. Nobody suspended can sign in, whatever else they are.</td><td><span class="badge badge-off">No</span></td></tr>

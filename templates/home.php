@@ -13,6 +13,10 @@ if (!defined('ABSPATH')) {
  * Two choices: Search the 12th-step finder, or Shift sign-up. The shift button
  * only appears when the Trusted plugin is active, since that's what backs it.
  *
+ * Somebody signed in to train gets Search, Shift sign-up, Responders and Find
+ * Meeting, served from made-up data; Lookup, Request and Recommend reach real
+ * people and are left off. See PageRouter::TRAINING_PAGES.
+ *
  * Standalone shell, same conventions as find.php — own <html>, no theme chrome,
  * no WP nonce (Reach is OAuth/session-cookie only).
  *
@@ -29,7 +33,10 @@ $respondersUrl  = esc_url(home_url('/reach/responders'));
 $requestPageUrl = esc_url(home_url('/reach/request'));
 $applyUrl       = esc_url(home_url('/reach/apply'));
 $findMeetingUrl = esc_url('https://www.alcoholics-anonymous.org.uk/find-a-meeting/#form');
-$shiftsEnabled  = defined('TRUSTED_VERSION');
+// A trainee's rota is Reach's own training rota, there whether or not
+// Trusted is.
+$isTraining     = $isTraining ?? false;
+$shiftsEnabled  = $isTraining || defined('TRUSTED_VERSION');
 ?><!DOCTYPE html>
 <html lang="<?php echo esc_attr(get_bloginfo('language')); ?>">
 <head>
@@ -45,15 +52,20 @@ $shiftsEnabled  = defined('TRUSTED_VERSION');
         <header class="reach-header">
             <h1 class="reach-title">Reach</h1>
         </header>
+        <?php if ($isTraining ?? false) : ?>
+            <?php $trainingHint = null; require REACH_PLUGIN_DIR . 'templates/partials/training-banner.php'; ?>
+        <?php endif; ?>
         <p class="reach-subtitle">What would you like to do?</p>
 
         <nav class="reach-menu">
             <a class="reach-btn reach-btn--primary" href="<?php echo $findUrl; ?>">
                 <span>Search</span>
             </a>
-            <a class="reach-btn" href="<?php echo $lookupUrl; ?>">
-                <span>Lookup</span>
-            </a>
+            <?php if (!$isTraining): ?>
+                <a class="reach-btn" href="<?php echo $lookupUrl; ?>">
+                    <span>Lookup</span>
+                </a>
+            <?php endif; ?>
             <?php if ($shiftsEnabled): ?>
                 <a class="reach-btn" href="<?php echo $shiftsUrl; ?>">
                     <span>Shift sign-up</span>
@@ -62,15 +74,19 @@ $shiftsEnabled  = defined('TRUSTED_VERSION');
             <a class="reach-btn" href="<?php echo $respondersUrl; ?>">
                 <span>Responders</span>
             </a>
-            <a class="reach-btn" href="<?php echo $requestPageUrl; ?>">
-                <span>Request 12th Step</span>
-            </a>
+            <?php if (!$isTraining): ?>
+                <a class="reach-btn" href="<?php echo $requestPageUrl; ?>">
+                    <span>Request 12th Step</span>
+                </a>
+            <?php endif; ?>
             <a class="reach-btn" href="<?php echo $findMeetingUrl; ?>" target="_blank" rel="noopener noreferrer">
                 <span>Find Meeting</span>
             </a>
-            <a class="reach-btn" href="<?php echo $applyUrl; ?>">
-                <span>Recommend</span>
-            </a>
+            <?php if (!$isTraining): ?>
+                <a class="reach-btn" href="<?php echo $applyUrl; ?>">
+                    <span>Recommend</span>
+                </a>
+            <?php endif; ?>
         </nav>
 
         <footer class="reach-footer">

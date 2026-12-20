@@ -30,6 +30,7 @@ Reach hooks into Unity on `unity/loaded` and uses Unity's `MemberRepository` to 
 | `/reach/find`    | Postcode/area input + gender filter + nearest members list + sign-out.    |
 | `/reach/responders` | Every telephone responder, as links to ring them. Panellists can add one, change a certification and resend the privacy email. |
 | `/reach/responders/new` | Add a responder. Panellists only. |
+| `/reach/shifts`  | The rota, a day or a week at a time: sign up for open shifts and take yourself off your own. |
 | `/reach/privacy?token=…` | Read and accept the privacy policy. Public: reached from an emailed link. |
 
 All of them render outside the WordPress theme — they're standalone mobile views.
@@ -150,10 +151,15 @@ No WordPress users are created. There is no server-side session table. The cooki
 | `/reach/v1/privacy-acceptance`             | POST   | Accept the privacy policy, by emailed token |
 | `/reach/v1/privacy-acceptance/signed-in`   | POST   | Accept the privacy policy, signed in |
 | `/reach/v1/applications`                   | POST   | Apply to be a telephone responder, or recommend one (public) |
+| `/reach/v1/training/signup/shifts/{date}`  | GET    | A day of the training rota (trainees only) |
+| `/reach/v1/training/signup`                | POST   | Book training shifts (trainees only) |
+| `/reach/v1/training/signup/{rota}`         | DELETE | Unbook a training shift (trainees only) |
 
 ## Responders
 
 A **responder** is any member ticked Telephone Responder, whatever their certification. A **panellist** is any member with Responder Panellist set to Yes (`Member::isTelephonePanellist()`), who need not be a responder, or certified. Being one is enough to sign in, and Reach asks on every request.
+
+A responder whose certification is **In Training** can sign in to practise; see [Training](#training) below.
 
 A member whose certification is **Suspended** cannot sign in, whatever else they are, and taking Telephone Responder off them does not change that. Anyone already signed in is stopped at their next request. The sign-in page tells them why, but only once they have proved the email is theirs: a wrong password and a password-reset request answer as they do for anybody.
 
@@ -184,6 +190,19 @@ A member found that way is changed only if their certification is None:
 The form is public and proves nothing, so it never changes a member's details, email address included: that would let the sender sign in as them. It gives away nothing about who is a member except that a name is in use. A new member is not **verified** (`Member::isVerified()`), and cannot use Link or Monitor until somebody ticks **Verified** on their record in WordPress. Reach itself does not look at it. No privacy email is sent; a panellist sends it from the responders page. Submissions are limited to 20 an hour per person signed in, or per IP address.
 
 Needs Unity, TSML for Unity and Scrutiny at the versions that settle panellist status and name who made a change.
+
+## Training
+
+A telephone responder whose certification is **In Training**, and who is not let in some other way (as a 12th stepper or a panellist), can sign in to practise. Every page they are shown says it is training, and everything on it is made up and built into Reach (`Reach\Training`), so nothing they do can touch, or be confused with, what is stored on the server:
+
+- **Search** runs over a directory of 35 made-up 12th steppers around Bristol. Measured from central Bristol (BS1), each of the find page's distance steps (1, 2, 5 and 10 km) has one for every combination of genders they accept, and between them they show every availability, both transport answers, each way of being rung and each responsiveness badge. Two cover two areas each, one accepts nobody, one has only a landline and three are further than 10 km. The outcome buttons work and record nothing.
+- **Responders** lists 20 made-up responders, with unique names (a first name and an initial) and numbers. Most are certified, with one at each other stage.
+- **Shift sign-up** is a made-up rota running four weeks ahead, with other responders on about half the shifts. A trainee can book and unbook open shifts and ring or text whoever is on the others. Their bookings are kept in a transient of their own (`reach_training_shifts_<member id>`), not in Trusted, and nobody else sees them.
+- Lookup, Request 12th Step and Recommend are left off their menu, and their pages show the menu instead.
+
+The numbers are from the ranges Ofcom keeps for drama (07700 900xxx and 0117 496 0xxx), so they ring nobody, and the ids start at 990000001, far above any post id. Nothing in training is audited: nobody's personal data is shown.
+
+How it is kept apart: `CurrentSession::get()` and `member()` still refuse a trainee, so every endpoint that serves real data goes on refusing them without knowing training exists. A trainee has `CurrentSession::training()` instead, which only the search, call-attempt, responders and training-rota endpoints accept, and those serve them from `TrainingMode`. Trusted's sign-up routes are not among them, so a trainee cannot reach the real rota. The rule for who trains is `OutreachEligibility::trains()`, asked again on every request, so moving somebody to Certified gives them the real thing at their next click.
 
 ## Call attempts and responsiveness signal
 

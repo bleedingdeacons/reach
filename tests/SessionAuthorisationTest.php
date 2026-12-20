@@ -83,7 +83,9 @@ test('refuses member with neither outreach role', function () {
 /**
  * An uncertified responder is refused. This is the distinction the
  * eligibility rule exists to draw: someone who has Applied or is In
- * Training has not been cleared to take helpline calls.
+ * Training has not been cleared to take helpline calls. One In Training
+ * gets a training session instead, which no endpoint serving real
+ * members accepts.
  */
 test('refuses uncertified telephone responder', function () {
     $uncertified = new MemberStub(
@@ -96,6 +98,8 @@ test('refuses uncertified telephone responder', function () {
     $current = $this->currentSessionWith($this->sessionFor('training@example.com'), $uncertified);
 
     $this->assertNull($current->get());
+    $this->assertNull($current->member());
+    $this->assertNotNull($current->training());
 });
 
 /**

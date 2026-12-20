@@ -253,7 +253,7 @@ final class PasswordAuthController
     {
         $member = $this->members->findByEmail($email);
 
-        return OutreachEligibility::permits($member) ? $member : null;
+        return OutreachEligibility::admits($member) ? $member : null;
     }
 
     private function issueSessionFor(VerifiedIdentity $identity, int $now): void

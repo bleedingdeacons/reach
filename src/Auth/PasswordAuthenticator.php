@@ -229,7 +229,7 @@ final class PasswordAuthenticator
      */
     private function isEligibleMember(string $email): bool
     {
-        return OutreachEligibility::permits($this->members->findByEmail($email));
+        return OutreachEligibility::admits($this->members->findByEmail($email));
     }
 
     private function normaliseEmail(string $email): string

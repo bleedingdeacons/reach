@@ -14,7 +14,9 @@ use Reach\Responders\InvitationResult;
 use Reach\Responders\PrivacyInvitations;
 use Reach\Responders\ResponderDetails;
 use Reach\Session\CurrentSession;
+use Reach\Session\Session;
 use Reach\Session\SessionCsrf;
+use Reach\Training\TrainingMode;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Scrutiny\Privacy\PersonalDataFields;
 use Unity\Members\Interfaces\Member;
@@ -89,6 +91,7 @@ final class RespondersController
         private readonly SessionCsrf $csrf,
         private readonly RateLimiter $rateLimiter,
         private readonly AuditLogger $auditLogger,
+        private readonly ?TrainingMode $training = null,
     ) {
     }
 
@@ -191,7 +194,7 @@ final class RespondersController
 
     public function requireSession(WP_REST_Request $request): bool|WP_Error
     {
-        $session = $this->session->get();
+        $session = $this->session->get() ?? $this->trainingSession();
         if ($session === null) {
             return new WP_Error('reach_not_authenticated', 'Sign in to use Reach.', ['status' => 401]);
         }
@@ -216,7 +219,7 @@ final class RespondersController
             return $allowed;
         }
 
-        if (!$this->viewer()->isTelephonePanellist()) {
+        if ($this->isTraining() || !$this->viewer()->isTelephonePanellist()) {
             return new WP_Error('reach_not_a_panellist', 'Only responder panellists can do that.', ['status' => 403]);
         }
 
@@ -230,7 +233,7 @@ final class RespondersController
             return self::tooMany();
         }
 
-        $responders = $this->members->findTelephoneResponders();
+        $responders = $this->directory()->findTelephoneResponders();
         usort($responders, static fn (Member $a, Member $b): int => strnatcasecmp(
             $a->getAnonymousName(),
             $b->getAnonymousName()
@@ -242,7 +245,7 @@ final class RespondersController
         foreach ($responders as $member) {
             [$number, $field] = self::numberToRing($member);
 
-            if ($number !== '') {
+            if ($number !== '' && !$this->isTraining()) {
                 $this->auditLogger->log(
                     AuditLogger::ACTION_VIEW,
                     AuditLogger::ENTITY_MEMBER,
@@ -290,7 +293,7 @@ final class RespondersController
         $contacts = [];
 
         foreach (array_slice($ids, 0, self::CONTACTS_AT_ONCE) as $id) {
-            $member = $this->members->findById($id);
+            $member = $this->directory()->findById($id);
             if ($member === null || !$member->isTelephoneResponder()) {
                 continue;
             }
@@ -300,13 +303,15 @@ final class RespondersController
                 continue;
             }
 
-            $this->auditLogger->log(
-                AuditLogger::ACTION_VIEW,
-                AuditLogger::ENTITY_MEMBER,
-                $id,
-                $field,
-                Actor::detail($viewer)
-            );
+            if (!$this->isTraining()) {
+                $this->auditLogger->log(
+                    AuditLogger::ACTION_VIEW,
+                    AuditLogger::ENTITY_MEMBER,
+                    $id,
+                    $field,
+                    Actor::detail($viewer)
+                );
+            }
 
             $contacts[] = [
                 'id'       => $id,
@@ -340,6 +345,11 @@ final class RespondersController
             || ($isText && $field !== PersonalDataFields::MOBILE_NUMBER)
         ) {
             return self::notFound();
+        }
+
+        // Nobody real was rung in training, so there is nothing to audit.
+        if ($this->isTraining()) {
+            return rest_ensure_response(['recorded' => true]);
         }
 
         $this->auditLogger->log(
@@ -561,7 +571,7 @@ final class RespondersController
     /** The responder a route names; null for anyone who is not one. */
     private function responder(WP_REST_Request $request): ?Member
     {
-        $member = $this->members->findById((int) $request->get_param('id'));
+        $member = $this->directory()->findById((int) $request->get_param('id'));
 
         return $member !== null && $member->isTelephoneResponder() ? $member : null;
     }
@@ -580,7 +590,36 @@ final class RespondersController
     private function viewer(): Member
     {
         return $this->session->member()
+            ?? ($this->isTraining() ? $this->session->trainee() : null)
             ?? throw new \LogicException('No signed-in member: a permission check was missed.');
+    }
+
+    /**
+     * Where responders are read from: the made-up directory for somebody
+     * signed in to train, Unity for everybody else.
+     */
+    private function directory(): MemberRepository
+    {
+        return $this->isTraining() && $this->training !== null
+            ? $this->training->directory
+            : $this->members;
+    }
+
+    /**
+     * Whether this request is from somebody signed in to train, whom this
+     * controller serves from {@see TrainingMode}. Never true for a session
+     * {@see CurrentSession::get()} accepts.
+     */
+    private function isTraining(): bool
+    {
+        return $this->trainingSession() !== null;
+    }
+
+    private function trainingSession(): ?Session
+    {
+        return $this->training !== null && $this->session->get() === null
+            ? $this->session->training()
+            : null;
     }
 
     private function overLimit(string $action, int $max): bool

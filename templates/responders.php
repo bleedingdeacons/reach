@@ -43,6 +43,9 @@ $signInUrl     = esc_url_raw(home_url('/reach/signin'));
             <a class="reach-back" href="<?php echo esc_url(home_url('/reach/home')); ?>" aria-label="Back to menu">&lt;</a>
             <h1 class="reach-title">Responders</h1>
         </header>
+        <?php if ($isTraining ?? false) : ?>
+            <?php $trainingHint = 'Their numbers ring nobody.'; require REACH_PLUGIN_DIR . 'templates/partials/training-banner.php'; ?>
+        <?php endif; ?>
 
         <?php if ($isPanellist) : ?>
             <a class="reach-btn reach-btn--primary" href="<?php echo esc_url(home_url('/reach/responders/new')); ?>">

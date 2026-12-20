@@ -12,7 +12,9 @@ use Reach\CallAttempts\AttemptTokenMinter;
 use Reach\CallAttempts\CallAttempt;
 use Reach\CallAttempts\CallAttemptRepository;
 use Reach\Session\CurrentSession;
+use Reach\Session\Session;
 use Reach\Session\SessionCsrf;
+use Reach\Training\TrainingMode;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Scrutiny\Privacy\PersonalDataFields;
 use WP_Error;
@@ -71,6 +73,7 @@ final class CallAttemptController
         private readonly CurrentSession $session,
         private readonly AuditLogger $auditLogger,
         private readonly SessionCsrf $csrf,
+        private readonly ?TrainingMode $training = null,
     ) {
     }
 
@@ -122,7 +125,7 @@ final class CallAttemptController
 
     public function permissionCallback(): bool|WP_Error
     {
-        $session = $this->session->get();
+        $session = $this->session->get() ?? $this->trainingSession();
         if ($session === null) {
             return new WP_Error(
                 'reach_not_authenticated',
@@ -136,7 +139,8 @@ final class CallAttemptController
 
     public function create(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
-        $session = $this->session->get();
+        $training = $this->trainingSession();
+        $session = $this->session->get() ?? $training;
         // permissionCallback already required a session, but guard
         // against a weird race where it expired between checks.
         if ($session === null) {
@@ -166,6 +170,20 @@ final class CallAttemptController
                 'This attempt link is no longer valid. Run the search again.',
                 ['status' => 403]
             );
+        }
+
+        // A trainee practising on the made-up directory: the buttons work
+        // as they will for real, and nothing is recorded or audited. The
+        // token already ties the attempt to a member they were shown, and
+        // they are only ever shown training members.
+        if ($training !== null) {
+            return rest_ensure_response([
+                'recorded'   => true,
+                'id'         => 0,
+                'outcome'    => $outcome,
+                'created_at' => $now,
+                'training'   => true,
+            ]);
         }
 
         $note = $this->capNote($note);
@@ -213,6 +231,15 @@ final class CallAttemptController
      * a 3-byte emoji at byte 999 of 1000, producing an invalid string
      * that subsequent JSON or DB layers could choke on.
      */
+    /**
+     * The session of somebody signed in to train, when this controller can
+     * serve them. See {@see \Reach\Training\TrainingMode}.
+     */
+    private function trainingSession(): ?Session
+    {
+        return $this->training !== null ? $this->session->training() : null;
+    }
+
     private function capNote(string $note): ?string
     {
         if ($note === '') {
