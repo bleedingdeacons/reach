@@ -18,6 +18,7 @@ use Unity\Members\ResponderCertification;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 use WP_Error;
 use WP_REST_Request;
+use WP_REST_Response;
 
 /**
  * The one rule that decides who may sign in to Reach.
@@ -168,7 +169,32 @@ test('null is refused', function () {
 test('password login refuses an uncertified responder', function () {
     // The bug: this path accepted any telephone responder, so an
     // uncertified one could sign in by password while being refused
-    // by OAuth.
+    // by OAuth. (This was an In Training responder until they were let
+    // in to train; Pending is refused as In Training then was.)
+    $credentials = new InMemoryPasswordCredentialRepository();
+    $credentials->seedPassword('trainee@example.com', 'correcthorse10');
+
+    $controller = ($this->controllerWith)(
+        [new MemberStub(
+            personalEmail: 'trainee@example.com',
+            twelfthStepper: false,
+            telephoneResponder: true,
+            responderCertification: ResponderCertification::Pending,
+        )],
+        $credentials,
+    );
+
+    $result = $controller->login(new WP_REST_Request([
+        'email'    => 'trainee@example.com',
+        'password' => 'correcthorse10',
+    ]));
+
+    $this->assertInstanceOf(WP_Error::class, $result);
+    $this->assertSame('reach_not_eligible', $result->get_error_code());
+    $this->assertSame(403, $result->get_error_data()['status'] ?? null);
+});
+
+test('password login lets a responder in training sign in to train', function () {
     $credentials = new InMemoryPasswordCredentialRepository();
     $credentials->seedPassword('trainee@example.com', 'correcthorse10');
 
@@ -187,9 +213,8 @@ test('password login refuses an uncertified responder', function () {
         'password' => 'correcthorse10',
     ]));
 
-    $this->assertInstanceOf(WP_Error::class, $result);
-    $this->assertSame('reach_not_eligible', $result->get_error_code());
-    $this->assertSame(403, $result->get_error_data()['status'] ?? null);
+    $this->assertInstanceOf(WP_REST_Response::class, $result);
+    $this->assertStringContainsString('/reach/home', $result->get_data()['redirect']);
 });
 
 test('password login tells a suspended member so, but only with the right password', function () {

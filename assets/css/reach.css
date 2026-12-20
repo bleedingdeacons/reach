@@ -1337,3 +1337,32 @@ a.reach-responder__name:focus-visible {
 .reach-policy a { color: var(--m3-primary); }
 .reach-policy img,
 .reach-policy table { max-width: 100%; }
+
+/* Training variant — the notice at the top of every page shown to an In
+   Training responder, saying the people and shifts are made up. The primary
+   tint, as it is information rather than a problem. */
+.reach-notice--training {
+    background: var(--m3-primary-container);
+    color: var(--m3-on-primary-container);
+    margin: 0 0 16px;
+}
+
+/* Shifts page: the Day / Week switch, above the day picker. */
+.reach-shifts-view {
+    margin: 0 0 12px;
+}
+
+/* Week view: each day's date over its shifts. */
+.reach-shift-day {
+    margin: 8px 0 0;
+    font-size: calc(14px * var(--ts));
+    font-weight: 600;
+    color: var(--m3-on-surface-variant);
+}
+.reach-shift-day:first-child {
+    margin-top: 0;
+}
+.reach-shift-day__none {
+    font-size: calc(14px * var(--ts));
+    color: var(--m3-on-surface-variant);
+}

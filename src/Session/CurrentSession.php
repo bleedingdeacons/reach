@@ -57,6 +57,7 @@ final class CurrentSession
     private bool $authorised = false;
     private ?Member $member = null;
     private bool $suspended = false;
+    private ?Member $trainee = null;
 
     public function __construct(
         private readonly SessionCookie $cookie,
@@ -120,6 +121,46 @@ final class CurrentSession
     }
 
     /**
+     * The current session if it belongs to somebody signed in to train —
+     * an In Training responder, {@see OutreachEligibility::trains()} —
+     * otherwise null.
+     *
+     * Deliberately apart from {@see get()}, which refuses them: every
+     * endpoint that serves real members asks get(), and so goes on
+     * refusing a trainee without having to know that training exists.
+     * Only the endpoints that serve the made-up data of
+     * {@see \Reach\Training\TrainingMode} ask this.
+     */
+    public function training(): ?Session
+    {
+        $this->resolve();
+
+        return $this->trainee !== null ? $this->cached : null;
+    }
+
+    /** The member signed in to train, or null; see {@see training()}. */
+    public function trainee(): ?Member
+    {
+        $this->resolve();
+
+        return $this->trainee;
+    }
+
+    public function isTraining(): bool
+    {
+        return $this->training() !== null;
+    }
+
+    /**
+     * The session of either kind: {@see get()} or {@see training()}. For
+     * what is the same for both, such as the write token a page is given.
+     */
+    public function any(): ?Session
+    {
+        return $this->get() ?? $this->training();
+    }
+
+    /**
      * Whether this session is refused because its member has been suspended,
      * so the sign-in page they now get can say so. False for a session that
      * has expired or been signed out.
@@ -142,6 +183,7 @@ final class CurrentSession
         $this->authorised = false;
         $this->member = null;
         $this->suspended = false;
+        $this->trainee = null;
     }
 
     private function resolve(): void
@@ -162,6 +204,10 @@ final class CurrentSession
         }
 
         $member = $this->members->findByEmail($session->email);
+        if (OutreachEligibility::trains($member)) {
+            $this->trainee = $member;
+            return;
+        }
         if (!OutreachEligibility::permits($member)) {
             $this->suspended = OutreachEligibility::isSuspended($member);
             return;

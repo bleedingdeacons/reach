@@ -123,10 +123,22 @@ test('gate rejects uncertified telephone responder', function () {
         personalEmail: 'trainee@example.com',
         twelfthStepper: false,
         telephoneResponder: true,
-        responderCertification: ResponderCertification::InTraining,
+        responderCertification: ResponderCertification::Pending,
     )]);
 
     $this->assertNull(($this->invokeGate)($controller, 'trainee@example.com'));
+});
+
+test('gate admits a responder in training, to train', function () {
+    // CurrentSession then serves them made-up data only; see TrainingMode.
+    $controller = ($this->controllerWith)([new MemberStub(
+        personalEmail: 'trainee@example.com',
+        twelfthStepper: false,
+        telephoneResponder: true,
+        responderCertification: ResponderCertification::InTraining,
+    )]);
+
+    $this->assertInstanceOf(Member::class, ($this->invokeGate)($controller, 'trainee@example.com'));
 });
 
 test('a member suspended after asking for a link is told when they use it', function () {

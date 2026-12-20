@@ -16,7 +16,9 @@ use Reach\Resolution\NearestMembersResolver;
 use Reach\Resolution\ResolutionResult;
 use Reach\Resolution\ScoredMember;
 use Reach\Session\CurrentSession;
+use Reach\Session\Session;
 use Reach\Session\SessionCsrf;
+use Reach\Training\TrainingMode;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Unity\Members\Availability;
 use WP_Error;
@@ -59,6 +61,14 @@ use function rest_ensure_response;
  * Auditing records what was seen; it does not bound it. The per-viewer
  * search cap below is what stops a single session copying the directory
  * — see {@see SEARCH_MAX}.
+ *
+ * Training
+ * --------
+ * Somebody signed in to train ({@see CurrentSession::training()}) searches
+ * the made-up {@see \Reach\Training\TrainingDirectory} instead, through the
+ * same resolver and the same response. Nothing is audited, as nobody's
+ * personal data is shown, and the badges come from the directory rather
+ * than from recorded call attempts.
  */
 final class NearestMembersController
 {
@@ -152,6 +162,7 @@ final class NearestMembersController
         private readonly AttemptTokenMinter $attemptTokens,
         private readonly RateLimiter $rateLimiter,
         private readonly SessionCsrf $csrf,
+        private readonly ?TrainingMode $training = null,
     ) {
     }
 
@@ -242,7 +253,7 @@ final class NearestMembersController
 
     public function permissionCallback(): bool|WP_Error
     {
-        $session = $this->session->get();
+        $session = $this->session->get() ?? $this->trainingSession();
         if ($session === null) {
             return new WP_Error(
                 'reach_not_authenticated',
@@ -256,7 +267,8 @@ final class NearestMembersController
 
     public function getNearest(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
-        $session = $this->session->get();
+        $training = $this->trainingSession() !== null ? $this->training : null;
+        $session = $this->session->get() ?? $this->trainingSession();
         if ($session === null) {
             // permissionCallback already required one; guard against it
             // lapsing between the two checks.
@@ -285,7 +297,8 @@ final class NearestMembersController
         // ordered by distance then preference, so include-non-preferred
         // is on. The non-matching members are tagged (not preferred) in
         // the projected response rather than dropped.
-        $result = $this->resolver->resolve($location, $accepts, $limit, $maxKm, true);
+        $resolver = $training !== null ? $training->resolver : $this->resolver;
+        $result = $resolver->resolve($location, $accepts, $limit, $maxKm, true);
 
         if (!$result->resolved) {
             return new WP_Error(
@@ -295,14 +308,28 @@ final class NearestMembersController
             );
         }
 
-        $this->auditExposure($result->members);
+        // Made-up people: no personal data was seen, so there is nothing
+        // to audit.
+        if ($training === null) {
+            $this->auditExposure($result->members);
+        }
 
-        return rest_ensure_response($this->projectResponse($result));
+        return rest_ensure_response($this->projectResponse($result, $session, $training));
+    }
+
+    /**
+     * The session of somebody signed in to train, when this controller
+     * can serve them; null otherwise, which every caller treats as
+     * nobody signed in.
+     */
+    private function trainingSession(): ?Session
+    {
+        return $this->training !== null ? $this->session->training() : null;
     }
 
     public function getSession(WP_REST_Request $request): WP_REST_Response
     {
-        $session = $this->session->get();
+        $session = $this->session->get() ?? $this->trainingSession();
         if ($session === null) {
             return new WP_REST_Response(['authenticated' => false], 200);
         }
@@ -328,6 +355,8 @@ final class NearestMembersController
             'email'         => $session->email,
             'provider'      => $session->provider,
             'expires_at'    => $session->expiresAt,
+            // Signed in to practise on made-up data; see TrainingMode.
+            'training'      => $this->session->get() === null,
             // The token this session's writes must present.
             'token'         => $this->csrf->mint($session),
         ], 200);
@@ -336,11 +365,10 @@ final class NearestMembersController
     /**
      * @return array{count: int, members: array<int, array<string, mixed>>}
      */
-    private function projectResponse(ResolutionResult $result): array
+    private function projectResponse(ResolutionResult $result, Session $session, ?TrainingMode $training): array
     {
         $now = time();
-        $session = $this->session->get();
-        $viewerEmail = $session !== null ? $session->email : '';
+        $viewerEmail = $session->email;
 
         // Pull recent attempts in one query, score in PHP. The query is
         // bounded by the current result-set's member ids, so it stays
@@ -349,12 +377,21 @@ final class NearestMembersController
             static fn(ScoredMember $sm): int => $sm->member->getId(),
             $result->members,
         );
-        $recentAttempts = $this->callAttempts->forMembersSince(
-            $memberIds,
-            ResponsivenessScorer::LOOKBACK_SECONDS,
-            $now,
-        );
-        $badges = $this->scorer->scoreMany($memberIds, $recentAttempts);
+        if ($training !== null) {
+            // The directory says what each training member shows, so that
+            // every badge appears; real call attempts are never read.
+            $badges = [];
+            foreach ($memberIds as $id) {
+                $badges[$id] = $training->directory->badgeFor($id);
+            }
+        } else {
+            $recentAttempts = $this->callAttempts->forMembersSince(
+                $memberIds,
+                ResponsivenessScorer::LOOKBACK_SECONDS,
+                $now,
+            );
+            $badges = $this->scorer->scoreMany($memberIds, $recentAttempts);
+        }
 
         $members = array_map(
             function (ScoredMember $scored) use ($badges, $viewerEmail, $now): array {

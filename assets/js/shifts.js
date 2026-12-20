@@ -1,8 +1,10 @@
 /*
  * Reach — shift sign-up client logic.
  *
- * Lists a day's shifts from Trusted's member-facing REST and lets the signed-in
- * responder sign up for the open ones. Authentication piggy-backs on the Reach
+ * Lists a day's shifts, or a week's, from Trusted's member-facing REST and lets
+ * the signed-in responder sign up for the open ones and take themselves off
+ * their own. For somebody signed in to train, cfg.trustedBase is Reach's
+ * training rota instead, which answers in the same shape. Authentication piggy-backs on the Reach
  * session cookie (credentials: same-origin, no X-WP-Nonce — same rationale as
  * find.js); Trusted resolves the member from it via the trusted_signup_member
  * filter and enforces responder-only + one-member-per-shift server-side.
@@ -21,6 +23,7 @@
     var submitBtn = document.getElementById('reach-shifts-submit');
     var signOutBtn = document.getElementById('reach-signout');
     var weekdayEl = document.getElementById('reach-day-weekday');
+    var viewEl = document.getElementById('reach-shifts-view');
 
     if (!form || !listEl) { return; }
 
@@ -50,6 +53,22 @@
         try { window.localStorage.setItem(LAST_DAY_KEY, iso); } catch (e) { /* storage unavailable */ }
     }
 
+    // Day or week, remembered the same way as the day.
+    var VIEW_KEY = 'reach.shifts.view';
+    var DAYS_IN_WEEK = 7;
+
+    function rememberView(v) {
+        try { window.localStorage.setItem(VIEW_KEY, v); } catch (e) { /* storage unavailable */ }
+    }
+
+    function recallView() {
+        try {
+            return window.localStorage.getItem(VIEW_KEY) === 'week' ? 'week' : 'day';
+        } catch (e) {
+            return 'day';
+        }
+    }
+
     function recallDay() {
         try {
             var v = window.localStorage.getItem(LAST_DAY_KEY);
@@ -64,12 +83,27 @@
     // every platform, unlike the native date field — Android Chrome takes that
     // field's displayed format from the device's system language and ignores
     // our lang="en-GB" attribute (which only takes effect on desktop Chrome).
+    function longDate(iso) {
+        return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+    }
+
+    // "Monday 21 December": a day in a week, whose year is said once.
+    function dayInWeek(iso) {
+        return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
+            weekday: 'long', day: 'numeric', month: 'long'
+        });
+    }
+
+    // A week is shown as its first and last days, e.g.
+    // "Sunday 20 December – Saturday 26 December 2026".
     function setWeekday(iso) {
         if (!weekdayEl) { return; }
         if (!iso) { weekdayEl.textContent = ''; return; }
-        weekdayEl.textContent = new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        });
+        if (view !== 'week') { weekdayEl.textContent = longDate(iso); return; }
+        var last = shiftDay(iso, DAYS_IN_WEEK - 1);
+        weekdayEl.textContent = dayInWeek(iso) + ' – ' + dayInWeek(last) + ' ' + last.slice(0, 4);
     }
 
     function setStatus(message, kind) {
@@ -209,83 +243,116 @@
 
     // --- Rendering ----------------------------------------------------------
 
-    function render(shifts) {
+    // `days` is [{ date, shifts }]: one day, or a week of them. A week puts
+    // each day's date over its shifts. `keepStatus` leaves the message
+    // standing, so "Signed up for 2 shifts." outlives the refresh after it.
+    function render(days, keepStatus) {
         listEl.innerHTML = '';
         var openCount = 0;
+        var total = 0;
+        var showDays = days.length > 1;
 
-        (shifts || []).forEach(function (s) {
-            var li = document.createElement('li');
-            li.className = 'reach-shift' + (s.is_open ? '' : ' is-taken');
+        days.forEach(function (day) {
+            var shifts = day.shifts || [];
+            total += shifts.length;
 
-            var time = document.createElement('span');
-            time.className = 'reach-shift__time';
-            time.textContent = s.start + '–' + s.end;
-
-            var label = document.createElement('span');
-            label.className = 'reach-shift__label';
-            label.textContent = s.label || '';
-
-            // Group time + label into a content column so they stack
-            // (time over label) and the row grows downward at larger text
-            // sizes instead of cramming onto a single line.
-            var body = document.createElement('span');
-            body.className = 'reach-shift__body';
-            body.appendChild(time);
-            body.appendChild(label);
-
-            if (s.is_open) {
-                openCount++;
-                var lbl = document.createElement('label');
-                lbl.className = 'reach-shift__pick';
-                var cb = document.createElement('input');
-                cb.type = 'checkbox';
-                cb.className = 'reach-shift__check';
-                cb.value = String(s.id);
-                lbl.appendChild(cb);
-                lbl.appendChild(body);
-                li.appendChild(lbl);
-            } else {
-                var taken = document.createElement('span');
-                taken.className = 'reach-shift__taken';
-                taken.textContent = s.is_mine ? 'You' : (s.assignee || 'Taken');
-                if (s.assignee_id && s.assignee && !s.is_mine) {
-                    taken.setAttribute('data-member', String(s.assignee_id));
-                }
-
-                // Badge + Remove live in a right-aligned actions cluster
-                // that always follows the body, so the order is always
-                // time/label → "You" → Remove, and the cluster stays
-                // right-aligned (and wraps as a unit) at large text sizes.
-                var actions = document.createElement('span');
-                actions.className = 'reach-shift__actions';
-                actions.appendChild(taken);
-
-                li.appendChild(body);
-                li.appendChild(actions);
-
-                if (s.is_mine) {
-                    li.classList.add('is-mine');
-                    var remove = document.createElement('button');
-                    remove.type = 'button';
-                    remove.className = 'reach-shift__remove';
-                    remove.textContent = 'Remove';
-                    remove.setAttribute('data-rota', String(s.id));
-                    actions.appendChild(remove);
+            if (showDays) {
+                var heading = document.createElement('li');
+                heading.className = 'reach-shift-day';
+                heading.textContent = dayInWeek(day.date);
+                listEl.appendChild(heading);
+                if (!shifts.length) {
+                    var none = document.createElement('li');
+                    none.className = 'reach-shift-day__none';
+                    none.textContent = 'No shifts.';
+                    listEl.appendChild(none);
                 }
             }
 
-            listEl.appendChild(li);
+            shifts.forEach(function (s) { openCount += renderShift(s); });
         });
 
         submitBtn.hidden = openCount === 0;
 
-        if (!shifts || !shifts.length) {
-            setStatus('No shifts on this day.');
+        var period = showDays ? 'this week' : 'on this day';
+        if (keepStatus) {
+            return;
+        }
+        if (!total) {
+            setStatus('No shifts ' + period + '.');
         } else if (openCount === 0) {
-            setStatus('Every shift this day is already covered.');
+            setStatus('Every shift ' + period + ' is already covered.');
         } else {
             setStatus('');
         }
+    }
+
+    // Adds one shift's row; 1 when it is open, else 0.
+    function renderShift(s) {
+        var opened = 0;
+        var li = document.createElement('li');
+        li.className = 'reach-shift' + (s.is_open ? '' : ' is-taken');
+
+        var time = document.createElement('span');
+        time.className = 'reach-shift__time';
+        time.textContent = s.start + '–' + s.end;
+
+        var label = document.createElement('span');
+        label.className = 'reach-shift__label';
+        label.textContent = s.label || '';
+
+        // Group time + label into a content column so they stack
+        // (time over label) and the row grows downward at larger text
+        // sizes instead of cramming onto a single line.
+        var body = document.createElement('span');
+        body.className = 'reach-shift__body';
+        body.appendChild(time);
+        body.appendChild(label);
+
+        if (s.is_open) {
+            opened = 1;
+            var lbl = document.createElement('label');
+            lbl.className = 'reach-shift__pick';
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'reach-shift__check';
+            cb.value = String(s.id);
+            lbl.appendChild(cb);
+            lbl.appendChild(body);
+            li.appendChild(lbl);
+        } else {
+            var taken = document.createElement('span');
+            taken.className = 'reach-shift__taken';
+            taken.textContent = s.is_mine ? 'You' : (s.assignee || 'Taken');
+            if (s.assignee_id && s.assignee && !s.is_mine) {
+                taken.setAttribute('data-member', String(s.assignee_id));
+            }
+
+            // Badge + Remove live in a right-aligned actions cluster
+            // that always follows the body, so the order is always
+            // time/label → "You" → Remove, and the cluster stays
+            // right-aligned (and wraps as a unit) at large text sizes.
+            var actions = document.createElement('span');
+            actions.className = 'reach-shift__actions';
+            actions.appendChild(taken);
+
+            li.appendChild(body);
+            li.appendChild(actions);
+
+            if (s.is_mine) {
+                li.classList.add('is-mine');
+                var remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'reach-shift__remove';
+                remove.textContent = 'Remove';
+                remove.setAttribute('data-rota', String(s.id));
+                actions.appendChild(remove);
+            }
+        }
+
+        listEl.appendChild(li);
+
+        return opened;
     }
 
     // --- Data ---------------------------------------------------------------
@@ -323,20 +390,34 @@
             submitBtn.hidden = true;
         }
 
-        api('/signup/shifts/' + iso, { method: 'GET' }).then(function (resp) {
+        // A week is seven days' requests, made together.
+        var dates = [iso];
+        if (view === 'week') {
+            for (var i = 1; i < DAYS_IN_WEEK; i++) { dates.push(shiftDay(iso, i)); }
+        }
+
+        Promise.all(dates.map(function (date) {
+            return api('/signup/shifts/' + date, { method: 'GET' });
+        })).then(function (resps) {
             // A newer load (or a day change) started after us — drop this stale
             // response rather than letting it overwrite fresher content.
             if (seq !== loadSeq) { return; }
-            if (resp.status === 403) {
-                setStatus('You’re not registered as a telephone responder.', 'error');
-                return;
+            for (var j = 0; j < resps.length; j++) {
+                var resp = resps[j];
+                if (resp.status === 403) {
+                    setStatus('You’re not registered as a telephone responder.', 'error');
+                    return;
+                }
+                if (resp.status !== 200) {
+                    setStatus((resp.body && resp.body.message) || 'Could not load shifts.', 'error');
+                    return;
+                }
             }
-            if (resp.status !== 200) {
-                setStatus((resp.body && resp.body.message) || 'Could not load shifts.', 'error');
-                return;
-            }
-            render(resp.body);
-            loadContacts(resp.body);
+            var days = resps.map(function (resp, k) {
+                return { date: dates[k], shifts: Array.isArray(resp.body) ? resp.body : [] };
+            });
+            render(days, quiet);
+            loadContacts([].concat.apply([], days.map(function (d) { return d.shifts; })));
         }).catch(function (e) {
             if (e && e.handled) { return; }
             if (seq !== loadSeq) { return; }
@@ -415,6 +496,7 @@
         ? cfg.today
         : isoDate(new Date());
     var currentIso = today;
+    var view = recallView();
 
     // Reopen on the day last viewed, but never earlier than today: a remembered
     // past day (e.g. yesterday's "today" carried over the date boundary) has no
@@ -423,12 +505,41 @@
     var remembered = recallDay();
     var startIso = (remembered !== null && remembered >= today) ? remembered : today;
 
+    function step() { return view === 'week' ? DAYS_IN_WEEK : 1; }
+
+    function setNavLabels() {
+        var unit = view === 'week' ? 'week' : 'day';
+        prevBtn.setAttribute('aria-label', 'Previous ' + unit);
+        nextBtn.setAttribute('aria-label', 'Next ' + unit);
+    }
+
+    function setView(v) {
+        view = v === 'week' ? 'week' : 'day';
+        rememberView(view);
+        setNavLabels();
+        if (viewEl) {
+            Array.prototype.forEach.call(viewEl.querySelectorAll('[data-view]'), function (b) {
+                var on = b.getAttribute('data-view') === view;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+    }
+
     prevBtn.addEventListener('click', function () {
-        loadDay(shiftDay(currentIso, -1));
+        loadDay(shiftDay(currentIso, -step()));
     });
     nextBtn.addEventListener('click', function () {
-        loadDay(shiftDay(currentIso, 1));
+        loadDay(shiftDay(currentIso, step()));
     });
+    if (viewEl) {
+        viewEl.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-view]') : null;
+            if (!b || b.getAttribute('data-view') === view) { return; }
+            setView(b.getAttribute('data-view'));
+            loadDay(currentIso);
+        });
+    }
     form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
 
     listEl.addEventListener('click', function (e) {
@@ -459,5 +570,6 @@
         });
     }
 
+    setView(view);
     loadDay(startIso);
 })();

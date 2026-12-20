@@ -73,6 +73,14 @@ final class PageRouter
         'home', 'find', 'shifts', 'request', 'lookup', 'responders', 'new-responder',
     ];
 
+    /**
+     * The gated pages somebody signed in to train may open. Each is served
+     * from made-up data for them; see {@see \Reach\Training\TrainingMode}.
+     * Any other gated page shows them the menu instead: Lookup and Request
+     * reach real people, and adding a responder is for panellists.
+     */
+    private const TRAINING_PAGES = ['home', 'find', 'shifts', 'responders'];
+
     public function __construct(
         private readonly CurrentSession $session,
         private readonly SessionCsrf $csrf,
@@ -157,7 +165,7 @@ final class PageRouter
         // Reach session: signed in → the finder, otherwise → sign-in.
         if ($page === 'index') {
             nocache_headers();
-            wp_safe_redirect(home_url(self::landingPath($this->session->isAuthenticated())));
+            wp_safe_redirect(home_url(self::landingPath($this->session->any() !== null)));
             exit;
         }
 
@@ -167,15 +175,23 @@ final class PageRouter
         self::sendNoStore();
 
         // The policy somebody signed in has yet to accept, if there is one.
+        // Never anyone in training: member() is null for them.
         $policy = $this->invitations->awaiting($this->session->member());
-        $template = self::templateFor($page, $this->session->isAuthenticated(), $policy !== null);
+        $isTraining = $this->session->isTraining();
+        $template = self::templateFor($page, $this->session->isAuthenticated(), $policy !== null, $isTraining);
 
         // Both available inside the template. $sessionToken is the
         // anti-CSRF token this session's writes must present; the
         // templates hand it to their JS in window.REACH_CONFIG. Empty
         // when signed out, which is correct — the sign-in and password
         // templates make no authenticated writes.
-        $session = $this->session->get();
+        //
+        // A trainee's session is passed only to the pages they are served,
+        // so the public pages (sign-in, apply) treat them as signed out, as
+        // the endpoints behind those pages do.
+        $session = $isTraining && in_array($page, self::GATED_PAGES, true)
+            ? $this->session->training()
+            : $this->session->get();
         $sessionToken = $session !== null ? $this->csrf->mint($session) : '';
         // Decides what the responder pages offer. The REST endpoints check
         // it again for themselves.
@@ -234,14 +250,26 @@ final class PageRouter
      * Somebody signed in who has yet to accept the privacy policy is asked to
      * in the same way, in place, before any gated page.
      *
+     * Somebody signed in to train gets the training pages, and the menu in
+     * place of any other gated page. They are not asked to accept the
+     * policy: nothing they are shown is anybody's personal data.
+     *
      * The templates handle their own <html> shell so we don't pick up
      * theme chrome — Reach pages are intentionally standalone mobile
      * views, not theme-wrapped WordPress pages.
      */
-    public static function templateFor(string $page, bool $isAuthenticated, bool $mustAcceptPolicy = false): string
-    {
+    public static function templateFor(
+        string $page,
+        bool $isAuthenticated,
+        bool $mustAcceptPolicy = false,
+        bool $isTraining = false,
+    ): string {
         if (in_array($page, self::GATED_PAGES, true)) {
-            if (!$isAuthenticated) {
+            if ($isTraining) {
+                if (!in_array($page, self::TRAINING_PAGES, true)) {
+                    $page = 'home';
+                }
+            } elseif (!$isAuthenticated) {
                 $page = 'signin';
             } elseif ($mustAcceptPolicy) {
                 $page = 'accept-privacy';

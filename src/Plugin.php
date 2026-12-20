@@ -25,6 +25,7 @@ use Reach\Rest\OAuthController;
 use Reach\Rest\PasswordAuthController;
 use Reach\Rest\PrivacyAcceptanceController;
 use Reach\Rest\RespondersController;
+use Reach\Rest\TrainingRotaController;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCsrf;
 use Psr\Container\ContainerInterface;
@@ -112,6 +113,7 @@ class Plugin
         self::$container->get(RespondersController::class)->register();
         self::$container->get(PrivacyAcceptanceController::class)->register();
         self::$container->get(ApplicationController::class)->register();
+        self::$container->get(TrainingRotaController::class)->register();
 
         // Call requests are now durable history holding no caller PII, so
         // the old daily retention purge is gone. Clear any event left

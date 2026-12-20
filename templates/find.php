@@ -52,6 +52,9 @@ $homeUrl   = esc_url(home_url('/reach/home'));
             <a class="reach-back" href="<?php echo $homeUrl; ?>" aria-label="Back to menu">&lt;</a>
             <h1 class="reach-title">Find 12th</h1>
         </header>
+        <?php if ($isTraining ?? false) : ?>
+            <?php $trainingHint = 'The people live around central Bristol: search near BS1 to see every kind of result.'; require REACH_PLUGIN_DIR . 'templates/partials/training-banner.php'; ?>
+        <?php endif; ?>
         <p class="reach-subtitle">Enter the caller&rsquo;s location to find the nearest available responder.</p>
 
         <form id="reach-form" class="reach-form" novalidate>

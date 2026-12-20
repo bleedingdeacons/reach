@@ -330,7 +330,7 @@ final class OAuthController
             return $this->appleRefusal($result->refusal ?? 'signin_failed');
         }
 
-        if (!OutreachEligibility::permits($member)) {
+        if (!OutreachEligibility::admits($member)) {
             return OutreachEligibility::refusal($member);
         }
 
@@ -446,7 +446,7 @@ final class OAuthController
     {
         $member = $this->members->findByEmail($identity->email);
 
-        return OutreachEligibility::permits($member) ? null : OutreachEligibility::refusal($member);
+        return OutreachEligibility::admits($member) ? null : OutreachEligibility::refusal($member);
     }
 
     /**

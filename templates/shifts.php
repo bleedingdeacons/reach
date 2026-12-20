@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 /**
  * Reach shift sign-up page.
  *
- * A simple list of a day's shifts that the signed-in responder can sign up for,
+ * A simple list of a day's shifts, or a week's, that the signed-in responder can sign up for,
  * driven entirely by Trusted's member-facing REST (`trusted/v1/signup/...`).
  * Reach's session cookie authorises those calls via the `trusted_signup_member`
  * filter (see Plugin::init). Trusted enforces responder-only + one-per-shift.
@@ -39,7 +39,17 @@ $homeUrl    = esc_url(home_url('/reach/home'));
             <a class="reach-back" href="<?php echo $homeUrl; ?>" aria-label="Back to menu">&lt;</a>
             <h1 class="reach-title">Shift sign-up</h1>
         </header>
-        <p class="reach-subtitle">Choose a day, then sign up for an open shift.</p>
+        <?php if ($isTraining ?? false) : ?>
+            <?php $trainingHint = 'Book and unbook as you like.'; require REACH_PLUGIN_DIR . 'templates/partials/training-banner.php'; ?>
+        <?php endif; ?>
+        <p class="reach-subtitle">Choose a day or a week, then sign up for an open shift.</p>
+
+        <div class="reach-distance reach-shifts-view" id="reach-shifts-view" role="group" aria-label="Show">
+            <div class="reach-distance__buttons">
+                <button type="button" class="reach-btn--distance is-active" data-view="day" aria-pressed="true">Day</button>
+                <button type="button" class="reach-btn--distance" data-view="week" aria-pressed="false">Week</button>
+            </div>
+        </div>
 
         <div class="reach-day" role="group" aria-label="Day">
             <button type="button" class="reach-day__nav" id="reach-day-prev" aria-label="Previous day">&lsaquo;</button>
@@ -68,7 +78,9 @@ $homeUrl    = esc_url(home_url('/reach/home'));
 
     <script>
         window.REACH_CONFIG = {
-            trustedBase: <?php echo wp_json_encode(esc_url_raw(rest_url('trusted/v1'))); ?>,
+            // Trusted's sign-up REST, or Reach's training rota, which answers
+            // in the same shape, for somebody signed in to train.
+            trustedBase: <?php echo wp_json_encode(esc_url_raw(rest_url(($isTraining ?? false) ? 'reach/v1/training' : 'trusted/v1'))); ?>,
             respondersUrl: <?php echo wp_json_encode(esc_url_raw(rest_url('reach/v1/responders'))); ?>,
             signOutUrl: <?php echo wp_json_encode($signOutUrl); ?>,
             signInUrl: <?php echo wp_json_encode($signInUrl); ?>,

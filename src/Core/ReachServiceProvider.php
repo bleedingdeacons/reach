@@ -46,10 +46,16 @@ use Reach\Rest\OAuthController;
 use Reach\Rest\PasswordAuthController;
 use Reach\Rest\PrivacyAcceptanceController;
 use Reach\Rest\RespondersController;
+use Reach\Rest\TrainingRotaController;
 use Reach\Session\CurrentSession;
 use Reach\Session\SessionCookie;
 use Reach\Session\SessionCsrf;
 use Reach\Session\SessionRevocationList;
+use Reach\Training\TrainingBookings;
+use Reach\Training\TrainingDirectory;
+use Reach\Training\TrainingGeocoder;
+use Reach\Training\TrainingMode;
+use Reach\Training\TrainingRota;
 use Scrutiny\Audit\Interfaces\AuditLogger;
 use Unity\Core\Interfaces\Container;
 use Unity\Groups\Interfaces\GroupRepository;
@@ -169,6 +175,29 @@ final class ReachServiceProvider
             $c->get(Geocoder::class),
         ));
 
+        // Training: what an In Training responder is shown in place of real
+        // members and the real rota. See TrainingMode. The directory is
+        // made up and read-only; only each trainee's own bookings are kept.
+        $container->register(TrainingDirectory::class, fn() => new TrainingDirectory());
+        $container->register(TrainingBookings::class, fn() => new TrainingBookings());
+        $container->register(TrainingMode::class, function (ContainerInterface $c) {
+            $directory = $c->get(TrainingDirectory::class);
+            return new TrainingMode(
+                $directory,
+                new NearestMembersResolver(
+                    $directory,
+                    new TrainingGeocoder($c->get(Geocoder::class), TrainingDirectory::places()),
+                ),
+                new TrainingRota($directory, $c->get(TrainingBookings::class)),
+            );
+        });
+        $container->register(TrainingRotaController::class, fn(ContainerInterface $c) => new TrainingRotaController(
+            $c->get(TrainingMode::class),
+            $c->get(CurrentSession::class),
+            $c->get(SessionCsrf::class),
+            $c->get(RateLimiter::class),
+        ));
+
         // REST controllers.
         $container->register(OAuthController::class, fn(ContainerInterface $c) => new OAuthController(
             $c->get(self::PROVIDER_REGISTRY),
@@ -200,6 +229,7 @@ final class ReachServiceProvider
             $c->get(AttemptTokenMinter::class),
             $c->get(RateLimiter::class),
             $c->get(SessionCsrf::class),
+            $c->get(TrainingMode::class),
         ));
 
         $container->register(CallAttemptController::class, fn(ContainerInterface $c) => new CallAttemptController(
@@ -208,6 +238,7 @@ final class ReachServiceProvider
             $c->get(CurrentSession::class),
             $c->get(AuditLogger::class),
             $c->get(SessionCsrf::class),
+            $c->get(TrainingMode::class),
         ));
 
         $container->register(CallRequestController::class, fn(ContainerInterface $c) => new CallRequestController(
@@ -236,6 +267,7 @@ final class ReachServiceProvider
             $c->get(SessionCsrf::class),
             $c->get(RateLimiter::class),
             $c->get(AuditLogger::class),
+            $c->get(TrainingMode::class),
         ));
         $container->register(
             PrivacyAcceptanceController::class,

@@ -9,6 +9,7 @@ if (!defined('ABSPATH')) {
 }
 
 use Unity\Members\Interfaces\Member;
+use Unity\Members\ResponderCertification;
 use WP_Error;
 
 /**
@@ -18,9 +19,11 @@ use WP_Error;
  * and certified telephone responders on the helpline. It is also for the
  * panellists who look after those responders, whether or not they are
  * responders, or certified, themselves. A responder who is neither and who
- * has only Applied, is In Training, or is Pending has not been cleared
- * to take helpline calls and is turned away — that distinction is the
- * substance of this rule, not a formality.
+ * has only Applied, or is Pending has not been cleared to take helpline
+ * calls and is turned away — that distinction is the substance of this
+ * rule, not a formality. One who is In Training is let in to practise on
+ * made-up data ({@see trains()}), which is a different thing from being
+ * let in ({@see permits()}).
  *
  * <b>A suspended member is refused whatever else they are.</b> Being a
  * 12th stepper or a panellist does not get them in, and neither does
@@ -71,6 +74,35 @@ final class OutreachEligibility
 
         return $member->isTelephoneResponder()
             && $member->getResponderCertification()->isCertified();
+    }
+
+    /**
+     * Whether a member may sign in to train, though not to use Reach.
+     *
+     * A telephone responder whose certification is In Training, and whom
+     * {@see permits()} does not let in some other way. They are shown the
+     * made-up directory and rota of {@see \Reach\Training\TrainingMode},
+     * never a real member's details; that is what lets them in at all.
+     * A trainee who is also a 12th stepper or a panellist is let in by
+     * those, to the real thing, as before.
+     */
+    public static function trains(?Member $member): bool
+    {
+        return $member !== null
+            && !self::permits($member)
+            && $member->isTelephoneResponder()
+            && $member->getResponderCertification() === ResponderCertification::InTraining;
+    }
+
+    /**
+     * Whether a member may hold a session of either kind: the sign-in
+     * gate. What the session may then do is {@see permits()} or
+     * {@see trains()}, asked again on every request by
+     * {@see \Reach\Session\CurrentSession}.
+     */
+    public static function admits(?Member $member): bool
+    {
+        return self::permits($member) || self::trains($member);
     }
 
     public static function isSuspended(?Member $member): bool
