@@ -1012,7 +1012,8 @@ html, body {
        the time text — at any text-size setting. */
     --reach-time-size: calc(19.2px * var(--ts));
 }
-.reach-shift.is-taken { opacity: .55; }
+/* Only what the shift is gets dimmed: the name beside it can be a link. */
+.reach-shift.is-taken .reach-shift__body { opacity: .55; }
 
 /* The open-shift row is one big tap target wrapping the checkbox. */
 .reach-shift__pick {
@@ -1072,13 +1073,49 @@ html, body {
 /* The responder name (or "You" / "Taken") is always shown in the primary
    blue so it reads as a name regardless of whose shift it is. */
 .reach-shift__taken {
-    font-size: calc(12px * var(--ts));
+    font-size: calc(14px * var(--ts));
     font-weight: 600;
     color: var(--m3-primary, #1f6feb);
 }
 
+/* The name as a link to ring them, with a text message link beside it. The
+   padding makes each big enough to tap; the negative margin keeps the text
+   level with a name that is not a link. */
+.reach-shift__contacts {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: -10px -10px -10px 0;
+}
+.reach-shift__contact {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border-radius: var(--m3-corner-text-btn, 8px);
+    font-size: calc(14px * var(--ts));
+    font-weight: 600;
+    color: var(--m3-primary, #1f6feb);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.reach-shift__contact .reach-icon {
+    width: calc(18px * var(--ts));
+    height: calc(18px * var(--ts));
+}
+.reach-shift__contact:hover  { background: rgba(31, 111, 235, .08); }
+.reach-shift__contact:active { background: rgba(31, 111, 235, .12); }
+.reach-shift__contact:focus-visible {
+    outline: 2px solid var(--m3-primary, #1f6feb);
+    outline-offset: 2px;
+}
+
 /* The member's own shift: undim it and offer a remove control. */
-.reach-shift.is-mine { opacity: 1; }
+.reach-shift.is-mine .reach-shift__body { opacity: 1; }
 .reach-shift__remove {
     flex: 0 0 auto;
     border: 0;

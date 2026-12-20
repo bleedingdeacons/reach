@@ -163,6 +163,7 @@ test('every route that changes a responder is for panellists', function () {
     expect($checks)->toBe([
         'GET /responders'                               => 'requireSession',
         'POST /responders'                              => 'requirePanellist',
+        'GET /responders/contacts/(?P<ids>\d+(?:,\d+)*)' => 'requireSession',
         'POST /responders/(?P<id>\d+)/call'             => 'requireSession',
         'POST /responders/(?P<id>\d+)/certification'    => 'requirePanellist',
         'POST /responders/(?P<id>\d+)/privacy-email'    => 'requirePanellist',
@@ -260,6 +261,68 @@ test('only a responder with a number can have been rung', function (int $id) {
     expect(errorStatus($this->controller->call(($this->request)(['id' => $id]))))->toBe(404)
         ->and($this->audit->entries)->toBe([]);
 })->with(['not a responder' => [20], 'nobody' => [999], 'no number' => [TRAINEE]]);
+
+// ── The rota's numbers ────────────────────────────────────────────────
+
+test('the rota gets a mobile before a landline, and only for responders', function () {
+    $this->members = new StoringMemberRepository([
+        $this->members->findById(PANELLIST),
+        $this->members->findById(20),
+        responder(30, 'Lena', landlineNumber: '0117 496 0123', preferredContact: PreferredContact::Landline),
+        responder(31, 'Nora', mobileNumber: ''),
+        responder(32, 'Olga', mobileNumber: '', landlineNumber: '0117 496 0456'),
+    ]);
+    ($this->as)('mary@example.com');
+
+    // Stan (20) is not a responder, Nora (31) has no number, 999 is nobody.
+    $data = $this->controller->contacts(($this->request)(['ids' => '30,30,20,31,32,999']))->get_data();
+
+    expect($data)->toBe(['contacts' => [
+        ['id' => 30, 'number' => '07700 900030', 'can_text' => true],
+        ['id' => 32, 'number' => '0117 496 0456', 'can_text' => false],
+    ]])
+        ->and(array_map(
+            static fn (array $entry): array => [$entry['action'], $entry['entityId'], $entry['fieldName'], $entry['detail']],
+            $this->audit->entries
+        ))->toBe([
+            ['view', 30, 'mobile-number', 'caller:Mary#10'],
+            ['view', 32, 'landline-number', 'caller:Mary#10'],
+        ]);
+});
+
+test('the rota\'s numbers cannot be read over and over', function () {
+    for ($i = 0; $i < 300; $i++) {
+        $this->controller->contacts(($this->request)(['ids' => (string) PLAIN]));
+    }
+
+    expect(errorStatus($this->controller->contacts(($this->request)(['ids' => (string) PLAIN]))))->toBe(429);
+});
+
+test('a tap on the rota is audited against the number it used', function (string $via, string $action, string $result) {
+    $this->members->save(
+        responder(TRAINEE, 'Anna', landlineNumber: '0117 496 0123', preferredContact: PreferredContact::Landline)
+    );
+
+    $this->controller->call(($this->request)(['id' => TRAINEE, 'via' => $via]));
+
+    expect($this->audit->entries)->toBe([[
+        'action'     => $action,
+        'entityType' => 'member',
+        'entityId'   => TRAINEE,
+        'fieldName'  => 'mobile-number',
+        'detail'     => 'caller:Mary#10;result:' . $result,
+    ]]);
+})->with([
+    'a call'         => ['rota-call', 'call', 'Number tapped'],
+    'a text message' => ['rota-text', 'message', 'Text message tapped'],
+]);
+
+test('a landline cannot have been sent a text message', function () {
+    $this->members->save(responder(TRAINEE, 'Anna', mobileNumber: '', landlineNumber: '0117 496 0123'));
+
+    expect(errorStatus($this->controller->call(($this->request)(['id' => TRAINEE, 'via' => 'rota-text']))))->toBe(404)
+        ->and($this->audit->entries)->toBe([]);
+});
 
 // ── Adding ────────────────────────────────────────────────────────────
 

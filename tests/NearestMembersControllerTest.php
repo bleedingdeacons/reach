@@ -19,6 +19,7 @@ use Reach\Session\SessionCsrf;
 use Reach\Session\SessionRevocationList;
 use Reach\Core\RateLimiter;
 use Scrutiny\Audit\Interfaces\AuditLogger;
+use Unity\Members\Availability;
 use Unity\Members\Interfaces\Member;
 use Unity\Members\PreferredContact;
 use Unity\Members\ResponderCertification;
@@ -247,6 +248,28 @@ test('happy snapshot includes requester anonymous name in audit detail', functio
             "Member #$id should have exactly one PII-field audit row",
         );
     }
+});
+
+test('each result says whether they have transport and when they are available', function () {
+    $response = ($this->controllerWith)(
+        members: [
+            new MemberStub(
+                personalEmail: 'alice@example.com',
+                id: 1,
+                area: 'BS1 1AA',
+                hasTransport: true,
+                availability: [Availability::Evening, Availability::Weekends],
+            ),
+            new MemberStub(personalEmail: 'bob@example.com', id: 2, area: 'BS1 1AB'),
+        ],
+        audit: new SpyAuditLogger(),
+        sessionEmail: 'alice@example.com',
+    )->getNearest(($this->request)('BS1'));
+
+    $members = $response->get_data()['members'];
+
+    expect(array_column($members, 'has_transport', 'id'))->toBe([1 => true, 2 => false])
+        ->and(array_column($members, 'availability', 'id'))->toBe([1 => ['Evening', 'Weekends'], 2 => []]);
 });
 
 test('non twelfth stepper viewer is still named', function () {

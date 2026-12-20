@@ -29,7 +29,10 @@ use Unity\Testing\Doubles\MemberStub as UnityMemberStub;
  */
 final class MemberStub extends UnityMemberStub
 {
-    /** @param array<int, string> $accepts */
+    /**
+     * @param array<int, string> $accepts
+     * @param array<int, \Unity\Members\Availability> $availability
+     */
     public function __construct(
         string $personalEmail = '',
         bool $twelfthStepper = true,
@@ -58,6 +61,8 @@ final class MemberStub extends UnityMemberStub
         bool $telephonePanellist = false,
         int $assignedPanellist = 0,
         bool $gdprAccepted = true,
+        bool $hasTransport = false,
+        array $availability = [],
     ) {
         parent::__construct(
             id: $id,
@@ -77,6 +82,8 @@ final class MemberStub extends UnityMemberStub
             area: $area,
             accepts: $accepts,
             gdprAccepted: $gdprAccepted,
+            hasTransport: $hasTransport,
+            availability: $availability,
         );
     }
 }
