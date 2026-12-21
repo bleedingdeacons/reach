@@ -60,7 +60,7 @@ use function rest_ensure_response;
  */
 final class CallAttemptController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     /** Hard cap on note length, in bytes, to keep one row from
      *  ballooning the table on misbehaving clients. The cut is
@@ -85,7 +85,7 @@ final class CallAttemptController
     public function registerRoutes(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/call-attempts',
             [
                 'methods'             => WP_REST_Server::CREATABLE,

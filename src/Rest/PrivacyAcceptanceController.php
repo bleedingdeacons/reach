@@ -42,7 +42,7 @@ use function rest_ensure_response;
  */
 final class PrivacyAcceptanceController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     /** Attempts allowed per address, and over how many seconds. */
     private const MAX = 20;
@@ -71,7 +71,7 @@ final class PrivacyAcceptanceController
             'validate_callback' => static fn ($v) => is_string($v) && $v !== '',
         ];
 
-        register_rest_route(self::NAMESPACE, '/privacy-acceptance', [
+        register_rest_route(self::REST_NAMESPACE, '/privacy-acceptance', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'accept'],
             // Public by design; the token is checked in the callback.
@@ -79,7 +79,7 @@ final class PrivacyAcceptanceController
             'args'                => ['token' => $text, 'policy' => $text],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/privacy-acceptance/signed-in', [
+        register_rest_route(self::REST_NAMESPACE, '/privacy-acceptance/signed-in', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'acceptSignedIn'],
             'permission_callback' => [$this, 'requireSession'],

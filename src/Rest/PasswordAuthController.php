@@ -55,7 +55,7 @@ use function register_rest_route;
  */
 final class PasswordAuthController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     /** Per-IP login attempts allowed per window, and the window length. */
     private const LOGIN_IP_MAX = 50;
@@ -86,7 +86,7 @@ final class PasswordAuthController
         // would silently alter a chosen password. They're hashed, never
         // echoed, so there's nothing to sanitise for.
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/auth/login',
             [
                 'methods'             => WP_REST_Server::CREATABLE,
@@ -100,7 +100,7 @@ final class PasswordAuthController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/auth/request-reset',
             [
                 'methods'             => WP_REST_Server::CREATABLE,
@@ -113,7 +113,7 @@ final class PasswordAuthController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/auth/set-password',
             [
                 'methods'             => WP_REST_Server::CREATABLE,

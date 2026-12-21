@@ -59,7 +59,7 @@ use function rest_ensure_response;
  */
 final class CallRequestController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     /** Accepted values for the preferred-gender field. Mirrors the
      *  single-choice radio group on the request form. */
@@ -115,7 +115,7 @@ final class CallRequestController
     public function registerRoutes(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/call-requests',
             [
                 'methods'             => WP_REST_Server::CREATABLE,

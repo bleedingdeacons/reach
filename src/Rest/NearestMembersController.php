@@ -72,7 +72,7 @@ use function rest_ensure_response;
  */
 final class NearestMembersController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
     private const DEFAULT_LIMIT = 10;
 
     /**
@@ -182,7 +182,7 @@ final class NearestMembersController
     public function registerRoutes(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/nearest-members',
             [
                 'methods'             => WP_REST_Server::READABLE,
@@ -240,7 +240,7 @@ final class NearestMembersController
         // Lightweight introspection route used by the find page to
         // decide whether to redirect to /reach/signin.
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/session',
             [
                 'methods'             => WP_REST_Server::READABLE,

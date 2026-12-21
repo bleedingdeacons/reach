@@ -61,7 +61,7 @@ use function rest_ensure_response;
  */
 final class RespondersController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     private const HOUR = 60 * 60;
 
@@ -118,13 +118,13 @@ final class RespondersController
             'validate_callback' => static fn ($v) => is_numeric($v) && (int) $v > 0,
         ];
 
-        register_rest_route(self::NAMESPACE, '/responders', [
+        register_rest_route(self::REST_NAMESPACE, '/responders', [
             'methods'             => WP_REST_Server::READABLE,
             'callback'            => [$this, 'index'],
             'permission_callback' => [$this, 'requireSession'],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/responders', [
+        register_rest_route(self::REST_NAMESPACE, '/responders', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'create'],
             'permission_callback' => [$this, 'requirePanellist'],
@@ -137,7 +137,7 @@ final class RespondersController
             ],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/responders/contacts/(?P<ids>\d+(?:,\d+)*)', [
+        register_rest_route(self::REST_NAMESPACE, '/responders/contacts/(?P<ids>\d+(?:,\d+)*)', [
             'methods'             => WP_REST_Server::READABLE,
             'callback'            => [$this, 'contacts'],
             'permission_callback' => [$this, 'requireSession'],
@@ -151,7 +151,7 @@ final class RespondersController
             ],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/responders/(?P<id>\d+)/call', [
+        register_rest_route(self::REST_NAMESPACE, '/responders/(?P<id>\d+)/call', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'call'],
             'permission_callback' => [$this, 'requireSession'],
@@ -168,7 +168,7 @@ final class RespondersController
             ],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/responders/(?P<id>\d+)/certification', [
+        register_rest_route(self::REST_NAMESPACE, '/responders/(?P<id>\d+)/certification', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'certify'],
             'permission_callback' => [$this, 'requirePanellist'],
@@ -184,7 +184,7 @@ final class RespondersController
             ],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/responders/(?P<id>\d+)/privacy-email', [
+        register_rest_route(self::REST_NAMESPACE, '/responders/(?P<id>\d+)/privacy-email', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'sendPrivacyEmail'],
             'permission_callback' => [$this, 'requirePanellist'],
