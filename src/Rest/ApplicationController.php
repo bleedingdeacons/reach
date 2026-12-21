@@ -61,7 +61,7 @@ use function rest_ensure_response;
  */
 final class ApplicationController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     /** Attempts allowed per person signed in, or per address, and over how many seconds. */
     private const MAX = 20;
@@ -96,7 +96,7 @@ final class ApplicationController
             'validate_callback' => static fn ($v) => is_string($v),
         ];
 
-        register_rest_route(self::NAMESPACE, '/applications', [
+        register_rest_route(self::REST_NAMESPACE, '/applications', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'apply'],
             // Public by design: applicants cannot sign in.

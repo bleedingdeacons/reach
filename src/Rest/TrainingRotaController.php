@@ -40,7 +40,7 @@ use function register_rest_route;
  */
 final class TrainingRotaController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     /** Reads and writes one trainee may make an hour; far above real use. */
     private const MAX = 600;
@@ -61,13 +61,13 @@ final class TrainingRotaController
 
     public function registerRoutes(): void
     {
-        register_rest_route(self::NAMESPACE, '/training/signup/shifts/(?P<date>\d{4}-\d{2}-\d{2})', [
+        register_rest_route(self::REST_NAMESPACE, '/training/signup/shifts/(?P<date>\d{4}-\d{2}-\d{2})', [
             'methods'             => WP_REST_Server::READABLE,
             'callback'            => [$this, 'shifts'],
             'permission_callback' => [$this, 'canRead'],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/training/signup', [
+        register_rest_route(self::REST_NAMESPACE, '/training/signup', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'book'],
             'permission_callback' => [$this, 'canWrite'],
@@ -80,7 +80,7 @@ final class TrainingRotaController
             ],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/training/signup/(?P<rota>\d+)', [
+        register_rest_route(self::REST_NAMESPACE, '/training/signup/(?P<rota>\d+)', [
             'methods'             => WP_REST_Server::DELETABLE,
             'callback'            => [$this, 'unbook'],
             'permission_callback' => [$this, 'canWrite'],

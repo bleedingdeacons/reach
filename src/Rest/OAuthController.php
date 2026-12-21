@@ -67,7 +67,7 @@ use function register_rest_route;
  */
 final class OAuthController
 {
-    public const NAMESPACE = 'reach/v1';
+    public const REST_NAMESPACE = 'reach/v1';
 
     /**
      * Per-IP cap across the whole unauthenticated OAuth surface.
@@ -111,7 +111,7 @@ final class OAuthController
     public function registerRoutes(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/oauth/start',
             [
                 'methods'             => WP_REST_Server::READABLE,
@@ -128,7 +128,7 @@ final class OAuthController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/oauth/callback',
             [
                 'methods'             => WP_REST_Server::READABLE,
@@ -142,7 +142,7 @@ final class OAuthController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/oauth/apple/start',
             [
                 'methods'             => WP_REST_Server::READABLE,
@@ -152,7 +152,7 @@ final class OAuthController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/oauth/apple',
             [
                 'methods'             => WP_REST_Server::CREATABLE,
@@ -166,7 +166,7 @@ final class OAuthController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/oauth/signout',
             [
                 'methods'             => WP_REST_Server::CREATABLE,
@@ -550,7 +550,7 @@ final class OAuthController
 
     private function callbackUrl(): string
     {
-        return rest_url(self::NAMESPACE . '/oauth/callback');
+        return rest_url(self::REST_NAMESPACE . '/oauth/callback');
     }
 
     private function homePageUrl(): string
