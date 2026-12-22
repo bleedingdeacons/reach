@@ -91,10 +91,7 @@ $listUrl       = home_url('/reach/responders');
             </div>
         <?php endif; ?>
 
-        <footer class="reach-footer">
-            <div class="reach-footer__who"><?php echo esc_html($email); ?></div>
-            <button type="button" class="reach-signout" id="reach-signout">Sign out</button>
-        </footer>
+        <?php require REACH_PLUGIN_DIR . 'templates/partials/footer.php'; ?>
     </main>
 
     <?php $reachBuild = \Reach\Plugin::buildDate(); ?>
