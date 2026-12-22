@@ -193,7 +193,7 @@ Needs Unity, TSML for Unity and Scrutiny at the versions that settle panellist s
 
 ## Training
 
-A telephone responder whose certification is **In Training**, and who is not let in some other way (as a 12th stepper or a panellist), can sign in to practise. Every page they are shown says it is training, and everything on it is made up and built into Reach (`Reach\Training`), so nothing they do can touch, or be confused with, what is stored on the server:
+A telephone responder whose certification is **In Training**, and who is not let in some other way (as a 12th stepper or a panellist), can sign in to practise. Every page they are shown says it is training, in a notice at the top and with "Training" under the sign-out button, and everything on it is made up and built into Reach (`Reach\Training`), so nothing they do can touch, or be confused with, what is stored on the server:
 
 - **Search** runs over a directory of 35 made-up 12th steppers around Bristol. Measured from central Bristol (BS1), each of the find page's distance steps (1, 2, 5 and 10 km) has one for every combination of genders they accept, and between them they show every availability, both transport answers, each way of being rung and each responsiveness badge. Two cover two areas each, one accepts nobody, one has only a landline and three are further than 10 km. The outcome buttons work and record nothing.
 - **Responders** lists 20 made-up responders, with unique names (a first name and an initial) and numbers. Most are certified, with one at each other stage.

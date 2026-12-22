@@ -54,3 +54,43 @@ test('only a panellist gets the form to add a responder', function () {
         ->toContain('This page is for responder panellists')
         ->not->toContain('id="reach-new-form"');
 });
+
+/**
+ * Renders a page as PageRouter would for someone in training, or not.
+ */
+function renderPageAs(string $template, bool $isTraining): string
+{
+    defined('REACH_PLUGIN_URL') || define('REACH_PLUGIN_URL', 'https://example.test/wp-content/plugins/reach/');
+    defined('REACH_VERSION') || define('REACH_VERSION', '0.0.0-test');
+
+    // The shifts page opens on the site's today.
+    \Brain\Monkey\Functions\when('current_datetime')->justReturn(new \DateTimeImmutable('2026-12-21 09:00'));
+
+    $session = null;
+    $sessionToken = 'token';
+    $isPanellist = false;
+    ob_start();
+    try {
+        require dirname(__DIR__) . '/templates/' . $template . '.php';
+    } finally {
+        $html = (string) ob_get_clean();
+    }
+
+    return $html;
+}
+
+test('a trainee sees Training below the sign-out link on every page they are shown', function (string $page) {
+    $html = renderPageAs($page, true);
+
+    expect($html)->toMatch(
+        '~<div class="reach-footer__account">\s*<button[^>]*id="reach-signout"[^>]*>Sign out</button>\s*'
+        . '<span class="reach-footer__mode">Training</span>\s*</div>~'
+    );
+})->with(['home', 'find', 'shifts', 'responders']);
+
+test('nobody else sees Training below the sign-out link', function (string $page) {
+    $html = renderPageAs($page, false);
+
+    expect($html)->toContain('id="reach-signout"')
+        ->not->toContain('reach-footer__mode');
+})->with(['home', 'find', 'shifts', 'responders', 'request', 'new-responder']);

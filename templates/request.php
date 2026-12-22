@@ -94,10 +94,7 @@ $homeUrl     = esc_url(home_url('/reach/home'));
 
         <div id="reach-request-status" class="reach-status" role="status" aria-live="polite"></div>
 
-        <footer class="reach-footer">
-            <div class="reach-footer__who"><?php echo esc_html($email); ?></div>
-            <button type="button" class="reach-signout" id="reach-signout">Sign out</button>
-        </footer>
+        <?php require REACH_PLUGIN_DIR . 'templates/partials/footer.php'; ?>
     </main>
 
     <?php $reachBuild = \Reach\Plugin::buildDate(); ?>
