@@ -16,6 +16,7 @@ use Reach\Admin\SettingsPage;
 use Unity\Auth\Interfaces\PasswordCredentialRepository;
 use Reach\Core\ReachServiceProvider;
 use Reach\Core\Schema;
+use Reach\Core\SendmailTransport;
 use Reach\Frontend\PageRouter;
 use Reach\Rest\ApplicationController;
 use Reach\Rest\CallAttemptController;
@@ -103,6 +104,8 @@ class Plugin
         (new ReachServiceProvider())->register($unityContainer);
 
         self::$initialized = true;
+
+        self::$container->get(SendmailTransport::class)->register();
 
         // REST controllers.
         self::$container->get(OAuthController::class)->register();
