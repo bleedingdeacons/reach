@@ -426,6 +426,53 @@ test('a panellist changes a certification, and it is audited', function () {
         ]]);
 });
 
+test('a panellist who is not a responder can change one too', function () {
+    $this->members->save(new MemberStub(
+        'pat@example.com',
+        false,
+        false,
+        20,
+        anonymousName: 'Pat',
+        telephonePanellist: true
+    ));
+    ($this->as)('pat@example.com');
+
+    $request = ($this->request)(['id' => TRAINEE, 'certification' => 'Pending']);
+    expect($this->controller->requirePanellist($request))->toBeTrue()
+        ->and($this->controller->certify($request)->get_data())->toBe(['certification' => 'Pending']);
+});
+
+test('a panellist cannot put anybody back to None or Applied', function (string $level) {
+    $result = $this->controller->certify(($this->request)(['id' => PLAIN, 'certification' => $level]));
+
+    expect(errorStatus($result))->toBe(400)
+        ->and($this->members->findById(PLAIN)->getResponderCertification())->toBe(ResponderCertification::Certified);
+})->with(['None', 'Applied']);
+
+test('somebody certified cannot go back to In Training', function () {
+    $result = $this->controller->certify(($this->request)(['id' => PLAIN, 'certification' => 'In Training']));
+
+    expect(errorStatus($result))->toBe(409)
+        ->and($result->get_error_code())->toBe('reach_already_certified')
+        ->and($this->members->findById(PLAIN)->getResponderCertification())->toBe(ResponderCertification::Certified)
+        ->and($this->audit->entries)->toBe([]);
+});
+
+test('suspending somebody who is signed in shuts them out at their next request', function (int $id, string $email) {
+    ($this->as)($email);
+    expect($this->controller->requireSession(($this->request)()))->toBeTrue();
+
+    ($this->as)('mary@example.com');
+    $result = $this->controller->certify(($this->request)(['id' => $id, 'certification' => 'Suspended']));
+    expect($result->get_data())->toBe(['certification' => 'Suspended']);
+
+    ($this->as)($email);
+    expect(errorStatus($this->controller->requireSession(($this->request)())))->toBe(401);
+})->with([
+    'a certified responder' => [PLAIN, 'paul@example.com'],
+    'a panellist'           => [PANELLIST, 'mary@example.com'],
+]);
+
 test('nobody is certified before accepting the privacy policy', function () {
     $certify = fn () => $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'Certified']));
 
@@ -463,7 +510,7 @@ test('a panellist who ends their own certification is still one, and still signe
 test('a change that did not stick is reported and not audited', function (string $fault) {
     $this->members->{$fault} = true;
 
-    $result = $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'Applied']));
+    $result = $this->controller->certify(($this->request)(['id' => TRAINEE, 'certification' => 'Pending']));
 
     expect(errorStatus($result))->toBe(500)
         ->and($this->audit->entries)->toBe([]);
@@ -472,7 +519,7 @@ test('a change that did not stick is reported and not audited', function (string
 test('only a responder can be certified, and only to a real level', function (array $params, int $status) {
     expect(errorStatus($this->controller->certify(($this->request)($params))))->toBe($status);
 })->with([
-    'not a responder' => [['id' => 20, 'certification' => 'Applied'], 404],
+    'not a responder' => [['id' => 20, 'certification' => 'Pending'], 404],
     'no such level'   => [['id' => TRAINEE, 'certification' => 'Expert'], 400],
 ]);
 
