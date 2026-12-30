@@ -82,8 +82,9 @@
             ? 'We have emailed them the privacy policy. They need to accept it before they can be certified.'
             : body.email === 'no_policy'
                 ? 'We could not ask them to accept the privacy policy, because the site has no active one. '
-                    + 'Once it does, use "Resend privacy email" on the responders page.'
-                : 'The privacy policy email could not be sent. Use "Resend privacy email" on the responders page to try again.';
+                    + 'Once it does, they will be asked when they sign in, which they can do once they are In Training.'
+                : 'The privacy policy email could not be sent. They will be asked to accept it when they sign in instead, '
+                    + 'which they can do once they are In Training.';
 
         form.hidden = true;
         doneEl.hidden = false;

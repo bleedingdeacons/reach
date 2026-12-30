@@ -65,12 +65,8 @@ final class PrivacyInvitations
         return $member !== null && !$member->isGdprAccepted() ? $this->policy() : null;
     }
 
-    /**
-     * Email $member the policy, saying who sent it.
-     *
-     * @param bool $justAdded True when $sender has just added them.
-     */
-    public function send(Member $member, Member $sender, bool $justAdded): InvitationResult
+    /** Email $member the policy, saying that $sender has added them. */
+    public function send(Member $member, Member $sender): InvitationResult
     {
         $policy = $this->policy();
         if ($policy === null) {
@@ -83,7 +79,7 @@ final class PrivacyInvitations
         $member->setUnityExtendedValue(self::TOKEN_KEY, self::hash($token));
         $member->setUnityExtendedValue(self::EXPIRES_KEY, (string) (time() + self::LIFETIME));
 
-        if (!$this->mailer->send($member, $sender, $policy, $token, $justAdded)) {
+        if (!$this->mailer->send($member, $sender, $policy, $token)) {
             $this->discard($member);
 
             return InvitationResult::Failed;

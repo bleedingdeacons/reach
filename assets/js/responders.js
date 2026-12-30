@@ -1,8 +1,8 @@
 /**
  * Reach — "Responders" page.
  *
- * Loads the list once and filters it here, so switching between "All" and
- * "Assigned to me" does not read (and audit) everybody's number again.
+ * Loads the list once and filters it here, so typing a name or switching between
+ * "All" and "Assigned to me" does not read (and audit) everybody's number again.
  *
  * The panellist-only buttons are drawn from what the server says the viewer is;
  * the server refuses anyone else whatever is drawn.
@@ -14,7 +14,8 @@
     var listEl = document.getElementById('reach-responders-list');
     var statusEl = document.getElementById('reach-responders-status');
     var filterEl = document.getElementById('reach-responders-filter');
-    if (!listEl || !statusEl || !filterEl) return;
+    var nameEl = document.getElementById('reach-responders-name');
+    if (!listEl || !statusEl || !filterEl || !nameEl) return;
 
     var IN_TRAINING = 'In Training';
     var CERTIFIED = 'Certified';
@@ -111,39 +112,21 @@
                 openDialog(responder);
             }));
 
-            if (!responder.privacy_accepted) {
-                var rowStatus = element('div', 'reach-dialog__status');
-                rowStatus.setAttribute('role', 'status');
-                var resend = actionButton('Resend privacy email', responder.name, function () {
-                    resend.disabled = true;
-                    setStatus(rowStatus, 'Sending…');
-                    request('/' + responder.id + '/privacy-email', 'POST')
-                        .then(function (body) {
-                            if (body.email === 'sent') {
-                                setStatus(rowStatus, 'Email sent.', 'success');
-                            } else if (body.email === 'no_policy') {
-                                setStatus(rowStatus, 'Not sent: there is no active privacy policy on the site.', 'error');
-                            } else {
-                                throw new Error('The email could not be sent. Please try again later.');
-                            }
-                        })
-                        .catch(function (error) { setStatus(rowStatus, error.message, 'error'); })
-                        .then(function () { resend.disabled = false; });
-                });
-                actions.appendChild(resend);
-                item.appendChild(actions);
-                item.appendChild(rowStatus);
-            } else {
-                item.appendChild(actions);
-            }
+            item.appendChild(actions);
         }
 
         return item;
     }
 
+    /** For matching names whatever the case or accents. */
+    function plain(text) {
+        return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
     function render() {
+        var name = plain(nameEl.value);
         var shown = responders.filter(function (responder) {
-            return filter === 'all' || responder.mine;
+            return (filter === 'all' || responder.mine) && plain(responder.name).indexOf(name) !== -1;
         });
 
         listEl.textContent = '';
@@ -151,6 +134,8 @@
 
         if (shown.length) {
             setStatus(statusEl, shown.length === 1 ? '1 responder' : shown.length + ' responders');
+        } else if (name && responders.length) {
+            setStatus(statusEl, 'Nobody ' + (filter === 'mine' ? 'assigned to you ' : '') + 'has a name like that.');
         } else {
             setStatus(statusEl, filter === 'mine' ? 'Nobody is assigned to you.' : 'There are no telephone responders yet.');
         }
@@ -166,6 +151,11 @@
             other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
         });
         render();
+    });
+
+    // Before the list has loaded, or if it could not be, leave the message be.
+    nameEl.addEventListener('input', function () {
+        if (responders.length) render();
     });
 
     function load() {

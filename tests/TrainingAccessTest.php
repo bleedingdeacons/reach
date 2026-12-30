@@ -194,6 +194,14 @@ test('a trainee is served the training pages, and the menu for the rest', functi
     ['apply', 'apply'],
 ]);
 
+test('a trainee is asked to accept the privacy policy before any training page', function (string $page) {
+    expect(PageRouter::templateFor($page, false, true, true))->toBe(REACH_PLUGIN_DIR . 'templates/accept-privacy.php');
+})->with(['home', 'find', 'shifts', 'responders', 'lookup']);
+
+test('a public page does not wait for a trainee to accept', function () {
+    expect(PageRouter::templateFor('apply', false, true, true))->toBe(REACH_PLUGIN_DIR . 'templates/apply.php');
+});
+
 // ── Search ────────────────────────────────────────────────────────────
 
 function trainingSearchController(CurrentSession $session, SpyAuditLogger $audit, ?TrainingMode $training): NearestMembersController

@@ -166,7 +166,6 @@ test('every route that changes a responder is for panellists', function () {
         'GET /responders/contacts/(?P<ids>\d+(?:,\d+)*)' => 'requireSession',
         'POST /responders/(?P<id>\d+)/call'             => 'requireSession',
         'POST /responders/(?P<id>\d+)/certification'    => 'requirePanellist',
-        'POST /responders/(?P<id>\d+)/privacy-email'    => 'requirePanellist',
     ]);
 });
 
@@ -522,33 +521,6 @@ test('only a responder can be certified, and only to a real level', function (ar
     'not a responder' => [['id' => 20, 'certification' => 'Pending'], 404],
     'no such level'   => [['id' => TRAINEE, 'certification' => 'Expert'], 400],
 ]);
-
-// ── Sending the policy again ──────────────────────────────────────────
-
-test('a panellist can send the privacy email again', function () {
-    $result = $this->controller->sendPrivacyEmail(($this->request)(['id' => TRAINEE]));
-
-    expect($result->get_data())->toBe(['email' => 'sent'])
-        ->and(WpState::$mail[0]['to'])->toBe('anna@example.com')
-        ->and($this->audit->actions())->toBe(['message']);
-});
-
-test('there is nobody to send it to', function (int $id, int $status) {
-    $this->members->save(responder(TRAINEE, 'Anna', personalEmail: '', gdprAccepted: false));
-
-    expect(errorStatus($this->controller->sendPrivacyEmail(($this->request)(['id' => $id]))))->toBe($status)
-        ->and(WpState::$mail)->toBe([]);
-})->with(['already accepted' => [PLAIN, 409], 'no address' => [TRAINEE, 409], 'not a responder' => [20, 404]]);
-
-test('nobody is sent it more than three times an hour', function () {
-    $send = fn () => $this->controller->sendPrivacyEmail(($this->request)(['id' => TRAINEE]));
-    $send();
-    $send();
-    $send();
-
-    expect(errorStatus($send()))->toBe(429)
-        ->and(WpState::$mail)->toHaveCount(3);
-});
 
 // ── The audit log's side of it ────────────────────────────────────────
 

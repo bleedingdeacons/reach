@@ -19,6 +19,7 @@ use Reach\Tests\Fixtures\FakePrivacyPolicyRepository;
 use Reach\Tests\Fixtures\MemberStub;
 use Reach\Tests\Fixtures\StoringMemberRepository;
 use Scrutiny\Testing\Doubles\SpyAuditLogger;
+use Unity\Members\ResponderCertification;
 use WP_Error;
 use WP_REST_Request;
 
@@ -68,14 +69,14 @@ beforeEach(function () {
 
     // Email Anna, and take the token out of the link as she would.
     $this->emailAnna = function (): string {
-        $this->invitations->send($this->anna, $this->mary, true);
+        $this->invitations->send($this->anna, $this->mary);
         preg_match('/token=([0-9a-f]+)/', (string) end(WpState::$mail)['message'], $matches);
 
         return $matches[1];
     };
-    // A request from Stan, who has signed in but not accepted.
-    $this->asStan = function (?string $policy = null): WP_REST_Request {
-        $session = $this->sessionFor('stan@example.com');
+    // A request from somebody signed in, accepting the policy.
+    $this->signedInAs = function (string $email, ?string $policy = null): WP_REST_Request {
+        $session = $this->sessionFor($email);
         $_COOKIE[SessionCookie::COOKIE_NAME] = (new SessionCookie())->sign($session);
         $request = new WP_REST_Request([
             'policy' => $policy ?? PrivacyInvitations::fingerprint($this->policies->active),
@@ -84,6 +85,8 @@ beforeEach(function () {
 
         return $request;
     };
+    // Stan has signed in but not accepted.
+    $this->asStan = fn (?string $policy = null): WP_REST_Request => ($this->signedInAs)('stan@example.com', $policy);
     $this->accept = fn (string $token, ?string $policy = null) => $this->controller->accept(new WP_REST_Request([
         'token'  => $token,
         'policy' => $policy ?? PrivacyInvitations::fingerprint($this->policies->active),
@@ -117,14 +120,6 @@ test('the email says who added them, what is held, and the policy', function () 
         ->and($mail['message'])->not->toContain('<');
 });
 
-test('sent again, the email does not say they have just been added', function () {
-    $this->invitations->send($this->anna, $this->mary, false);
-
-    expect(WpState::$mail[0]['message'])
-        ->toContain('Mary asked us to send you this')
-        ->not->toContain('has added you');
-});
-
 test('only a hash of the token is kept', function () {
     $token = ($this->emailAnna)();
 
@@ -135,7 +130,7 @@ test('only a hash of the token is kept', function () {
 test('nothing is sent without an active policy', function (?string $text) {
     $this->policies->active = $text !== null ? FakePrivacyPolicyRepository::policy($text) : null;
 
-    expect($this->invitations->send($this->anna, $this->mary, true))->toBe(InvitationResult::NoPolicy)
+    expect($this->invitations->send($this->anna, $this->mary))->toBe(InvitationResult::NoPolicy)
         ->and(WpState::$mail)->toBe([])
         ->and($this->anna->allUnityExtendedValues())->toBe([]);
 })->with(['none' => [null], 'a blank one' => ['  ']]);
@@ -143,7 +138,7 @@ test('nothing is sent without an active policy', function (?string $text) {
 test('an email that could not be sent leaves no link behind', function () {
     WpState::$mailResult = false;
 
-    expect($this->invitations->send($this->anna, $this->mary, true))->toBe(InvitationResult::Failed)
+    expect($this->invitations->send($this->anna, $this->mary))->toBe(InvitationResult::Failed)
         ->and($this->anna->allUnityExtendedValues())->toBe([]);
 });
 
@@ -271,6 +266,29 @@ test('accepting when signed in is recorded as that', function () {
     // Again, from another tab.
     expect(($this->newController)()->acceptSignedIn($request)->get_data())->toBe(['accepted' => true])
         ->and($this->audit->entries)->toHaveCount(1);
+});
+
+test('somebody signed in to train can accept too, on their own record', function () {
+    $this->members->save(new MemberStub(
+        'anna@example.com',
+        false,
+        true,
+        12,
+        ResponderCertification::InTraining,
+        anonymousName: 'Anna',
+        gdprAccepted: false
+    ));
+    $request = ($this->signedInAs)('anna@example.com');
+
+    expect($this->controller->requireSession($request))->toBeTrue()
+        ->and($this->controller->acceptSignedIn($request)->get_data())->toBe(['accepted' => true]);
+
+    $anna = $this->members->findById(12);
+    expect($anna->isGdprAccepted())->toBeTrue()
+        ->and($anna->getGdprAcceptanceMethod())->toBe('reach')
+        ->and($anna->getResponderCertification())->toBe(ResponderCertification::InTraining)
+        ->and($this->audit->entries[0]['detail'])
+        ->toBe('caller:Anna#12;result:Accepted privacy policy version 3 when signing in');
 });
 
 test('a policy other than the one they were shown is not accepted when signed in', function () {

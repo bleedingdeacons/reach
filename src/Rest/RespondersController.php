@@ -44,7 +44,6 @@ use function rest_ensure_response;
  *   POST /reach/v1/responders/{id}/call            everyone signed in
  *   POST /reach/v1/responders                      panellists
  *   POST /reach/v1/responders/{id}/certification   panellists
- *   POST /reach/v1/responders/{id}/privacy-email   panellists
  *
  * A responder is any member ticked as one, at any stage of training. Whether
  * the viewer is a panellist is read from their member record on each request, so
@@ -89,9 +88,6 @@ final class RespondersController
 
     /** Responders whose numbers can be asked for at once: far more than a day has shifts. */
     private const CONTACTS_AT_ONCE = 50;
-
-    /** Privacy emails allowed to any one responder per hour. */
-    private const EMAIL_MAX = 3;
 
     public function __construct(
         private readonly MemberRepository $members,
@@ -193,13 +189,6 @@ final class RespondersController
                         && ResponderCertification::tryFrom($v) !== null,
                 ],
             ],
-        ]);
-
-        register_rest_route(self::REST_NAMESPACE, '/responders/(?P<id>\d+)/privacy-email', [
-            'methods'             => WP_REST_Server::CREATABLE,
-            'callback'            => [$this, 'sendPrivacyEmail'],
-            'permission_callback' => [$this, 'requirePanellist'],
-            'args'                => ['id' => $id],
         ]);
     }
 
@@ -439,7 +428,7 @@ final class RespondersController
         return new WP_REST_Response([
             'id'    => $member->getId(),
             'name'  => $member->getAnonymousName(),
-            'email' => $this->invite($member, true)->value,
+            'email' => $this->invite($member)->value,
         ], 201);
     }
 
@@ -499,44 +488,10 @@ final class RespondersController
         return rest_ensure_response(['certification' => $to->value]);
     }
 
-    public function sendPrivacyEmail(WP_REST_Request $request): WP_REST_Response|WP_Error
-    {
-        $member = $this->responder($request);
-        if ($member === null) {
-            return self::notFound();
-        }
-
-        if ($member->isGdprAccepted()) {
-            return new WP_Error(
-                'reach_privacy_already_accepted',
-                'They have already accepted the privacy policy.',
-                ['status' => 409],
-            );
-        }
-
-        if ($member->getPersonalEmail() === '') {
-            return new WP_Error(
-                'reach_no_email',
-                'There is no email address on record for them.',
-                ['status' => 409],
-            );
-        }
-
-        if ($this->rateLimiter->overLimit('responders:email:' . $member->getId(), self::EMAIL_MAX, self::HOUR)) {
-            return new WP_Error(
-                'reach_rate_limited',
-                'They have been sent that email several times already. Please leave it an hour.',
-                ['status' => 429],
-            );
-        }
-
-        return rest_ensure_response(['email' => $this->invite($member, false)->value]);
-    }
-
-    private function invite(Member $member, bool $justAdded): InvitationResult
+    private function invite(Member $member): InvitationResult
     {
         $viewer = $this->viewer();
-        $result = $this->invitations->send($member, $viewer, $justAdded);
+        $result = $this->invitations->send($member, $viewer);
 
         if ($result === InvitationResult::Sent) {
             $this->auditLogger->log(
