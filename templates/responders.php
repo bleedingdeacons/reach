@@ -12,8 +12,8 @@ use Reach\Rest\RespondersController;
  * Reach "Responders" page: every telephone responder, as links to ring them.
  *
  * Panellists also get a button to add a responder, and on each row one to change
- * the certification and one to send the privacy policy again. The list itself
- * comes from reach/v1/responders, which decides all of that for itself.
+ * the certification. The list itself comes from reach/v1/responders, which
+ * decides all of that for itself.
  *
  * Standalone shell, same conventions as find.php. PageRouter bounces an
  * unauthenticated visitor to sign-in before reaching here.
@@ -53,6 +53,11 @@ $signInUrl     = esc_url_raw(home_url('/reach/signin'));
             </a>
         <?php endif; ?>
 
+        <div class="reach-namefilter">
+            <label class="reach-label" for="reach-responders-name">Find by name</label>
+            <input type="search" id="reach-responders-name" class="reach-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="reach-responders-list">
+        </div>
+
         <div class="reach-distance" id="reach-responders-filter" role="group" aria-label="Which responders to show">
             <div class="reach-distance__buttons">
                 <button type="button" class="reach-btn--distance is-active" data-filter="all" aria-pressed="true">All</button>
@@ -80,7 +85,7 @@ $signInUrl     = esc_url_raw(home_url('/reach/signin'));
                         </label>
                     <?php endforeach; ?>
                 </fieldset>
-                <p class="reach-hint" id="reach-certify-blocked" hidden>They cannot be certified until they have accepted the privacy policy.</p>
+                <p class="reach-hint" id="reach-certify-blocked" hidden>They cannot be certified until they have accepted the privacy policy. They are asked to when they sign in, which they can do once they are In Training.</p>
                 <p class="reach-hint" id="reach-certify-no-return" hidden>Somebody who is certified cannot go back to In Training.</p>
                 <div class="reach-notice" id="reach-certify-warning" role="alert" hidden>
                     <p class="reach-notice__title">Before you save</p>

@@ -34,8 +34,8 @@ use function rest_ensure_response;
  * The first is for the page an email linked to. It is public, because the
  * responder is usually not certified yet and so cannot sign in. The emailed
  * token is the proof of who they are, and there is no cookie for another site
- * to borrow. The second is for somebody signed in, who is asked before
- * anything else.
+ * to borrow. The second is for somebody signed in, to train or for real, who
+ * is asked before anything else.
  *
  * `policy` is the fingerprint of the wording that was on the page, so nobody
  * is recorded as accepting a version they did not see.
@@ -89,7 +89,7 @@ final class PrivacyAcceptanceController
 
     public function requireSession(WP_REST_Request $request): bool|WP_Error
     {
-        $session = $this->session->get();
+        $session = $this->session->any();
         if ($session === null) {
             return new WP_Error('reach_not_authenticated', 'Sign in to use Reach.', ['status' => 401]);
         }
@@ -108,6 +108,7 @@ final class PrivacyAcceptanceController
     public function acceptSignedIn(WP_REST_Request $request): WP_REST_Response|WP_Error
     {
         $member = $this->session->member()
+            ?? $this->session->trainee()
             ?? throw new \LogicException('No signed-in member: a permission check was missed.');
 
         // Pressed twice, or in two tabs. The first one stands.

@@ -433,6 +433,9 @@ html, body {
     padding-bottom: 11px;   /* keep the text from jumping when the border thickens */
 }
 
+/* Finding somebody by name, above the responder list. */
+.reach-namefilter { margin-top: 16px; }
+
 /* ── Checkbox group ─────────────────────────────────────────────── */
 
 .reach-fieldset {

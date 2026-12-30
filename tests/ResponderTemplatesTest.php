@@ -48,6 +48,11 @@ test('only a panellist is offered the buttons to add and certify', function () {
         ->not->toContain('id="reach-certify"');
 });
 
+test('everyone can find a responder by name', function (bool $isPanellist) {
+    expect(renderResponderPage('responders', $isPanellist))
+        ->toContain('for="reach-responders-name"', 'type="search" id="reach-responders-name"');
+})->with([true, false]);
+
 test('a panellist is offered the four levels they may set, and no others', function () {
     preg_match_all('~name="certification" value="([^"]*)"~', renderResponderPage('responders', true), $levels);
 

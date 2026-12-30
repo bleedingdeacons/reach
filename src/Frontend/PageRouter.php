@@ -65,9 +65,9 @@ final class PageRouter
      * The pages that require a valid Reach session. The password
      * set/reset pages are deliberately absent: a signed-out member must
      * be able to reach them, or a forgotten password is unrecoverable.
-     * So is the page for accepting the privacy policy: responders are
-     * asked to accept it before they are certified, and cannot sign in
-     * until they are. And so is the page for applying to be one.
+     * So is the page an emailed link to the privacy policy opens: a new
+     * responder is sent one before they can sign in. And so is the page for
+     * applying to be one.
      */
     private const GATED_PAGES = [
         'home', 'find', 'shifts', 'request', 'lookup', 'responders', 'new-responder',
@@ -175,8 +175,9 @@ final class PageRouter
         self::sendNoStore();
 
         // The policy somebody signed in has yet to accept, if there is one.
-        // Never anyone in training: member() is null for them.
-        $policy = $this->invitations->awaiting($this->session->member());
+        // Signing in to train counts: it is a trainee's only chance to accept,
+        // and they cannot be certified until they have.
+        $policy = $this->invitations->awaiting($this->session->member() ?? $this->session->trainee());
         $isTraining = $this->session->isTraining();
         $template = self::templateFor($page, $this->session->isAuthenticated(), $policy !== null, $isTraining);
 
@@ -250,9 +251,8 @@ final class PageRouter
      * Somebody signed in who has yet to accept the privacy policy is asked to
      * in the same way, in place, before any gated page.
      *
-     * Somebody signed in to train gets the training pages, and the menu in
-     * place of any other gated page. They are not asked to accept the
-     * policy: nothing they are shown is anybody's personal data.
+     * Somebody signed in to train is asked too, and then gets the training
+     * pages, and the menu in place of any other gated page.
      *
      * The templates handle their own <html> shell so we don't pick up
      * theme chrome — Reach pages are intentionally standalone mobile
@@ -265,14 +265,12 @@ final class PageRouter
         bool $isTraining = false,
     ): string {
         if (in_array($page, self::GATED_PAGES, true)) {
-            if ($isTraining) {
-                if (!in_array($page, self::TRAINING_PAGES, true)) {
-                    $page = 'home';
-                }
-            } elseif (!$isAuthenticated) {
+            if (!$isAuthenticated && !$isTraining) {
                 $page = 'signin';
             } elseif ($mustAcceptPolicy) {
                 $page = 'accept-privacy';
+            } elseif ($isTraining && !in_array($page, self::TRAINING_PAGES, true)) {
+                $page = 'home';
             }
         }
 

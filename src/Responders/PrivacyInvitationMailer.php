@@ -26,17 +26,12 @@ use function wp_strip_all_tags;
  */
 final class PrivacyInvitationMailer
 {
-    /**
-     * @param bool $justAdded True when $sender has just added $member, false
-     *                        when they are sending the email again.
-     * @return bool Whether WordPress accepted the email for delivery.
-     */
+    /** @return bool Whether WordPress accepted the email for delivery. */
     public function send(
         Member $member,
         Member $sender,
         PrivacyPolicy $policy,
         string $token,
-        bool $justAdded,
     ): bool {
         $siteName = (string) get_bloginfo('name');
         $siteName = $siteName !== '' ? $siteName : 'Reach';
@@ -47,9 +42,7 @@ final class PrivacyInvitationMailer
             sprintf('Hello %s,', $member->getAnonymousName()),
             '',
             sprintf(
-                $justAdded
-                    ? '%s has added you as a telephone responder for %s.'
-                    : '%s asked us to send you this, as you are a telephone responder for %s.',
+                '%s has added you as a telephone responder for %s.',
                 $sender->getAnonymousName(),
                 $siteName
             ),

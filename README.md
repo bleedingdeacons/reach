@@ -28,7 +28,7 @@ Reach hooks into Unity on `unity/loaded` and uses Unity's `MemberRepository` to 
 | `/reach/signin`  | OAuth buttons — Google, Microsoft, Facebook, Apple. No password, no account.  |
 | `/reach/apply`   | Apply to be a telephone responder. Public: reached from the Apply button on the sign-in page. Once signed in it is the Recommend button on the menu. |
 | `/reach/find`    | Postcode/area input + gender filter + nearest members list + sign-out.    |
-| `/reach/responders` | Every telephone responder, as links to ring them. Panellists can add one, change a certification and resend the privacy email. |
+| `/reach/responders` | Every telephone responder, as links to ring them. It can be narrowed by name. Panellists can add one and change a certification. |
 | `/reach/responders/new` | Add a responder. Panellists only. |
 | `/reach/shifts`  | The rota, a day or a week at a time: sign up for open shifts and take yourself off your own. |
 | `/reach/privacy?token=…` | Read and accept the privacy policy. Public: reached from an emailed link. |
@@ -147,7 +147,6 @@ No WordPress users are created. There is no server-side session table. The cooki
 | `/reach/v1/responders`                     | POST   | Add a responder (panellists)          |
 | `/reach/v1/responders/{id}/call`           | POST   | Record that a number was tapped    |
 | `/reach/v1/responders/{id}/certification`  | POST   | Change a certification (panellists)   |
-| `/reach/v1/responders/{id}/privacy-email`  | POST   | Email the privacy policy again (panellists) |
 | `/reach/v1/privacy-acceptance`             | POST   | Accept the privacy policy, by emailed token |
 | `/reach/v1/privacy-acceptance/signed-in`   | POST   | Accept the privacy policy, signed in |
 | `/reach/v1/applications`                   | POST   | Apply to be a telephone responder, or recommend one (public) |
@@ -166,9 +165,9 @@ A member whose certification is **Suspended** cannot sign in, whatever else they
 - A responder a panellist adds starts with certification None, assigned to that panellist. The email address and anonymous name must not already be in use, and intergroup addresses are refused, as in WordPress (Reach applies Amber's `amber_intergroup_email_domains` filter).
 - A panellist can set a responder to In Training, Pending, Certified or Suspended. None and Applied are where people start and cannot be chosen, and somebody Certified cannot go back to In Training. WordPress still offers every stage to anyone allowed to edit them there.
 - Nobody can be moved to Certified until they have accepted the privacy policy. Anyone already certified is unaffected.
-- The active privacy policy is emailed with a personal link. Opening the link changes nothing, because mail scanners open links; pressing **I accept** records the date, version, exact wording and the method `email`. Links last 30 days, work once, and are replaced by the next email. Only a SHA-256 of the token is stored, as the member's Unity extended values `ReachPrivacyToken` and `ReachPrivacyExpires`.
+- The active privacy policy is emailed, once, to a responder a panellist adds, with a personal link. Opening the link changes nothing, because mail scanners open links; pressing **I accept** records the date, version, exact wording and the method `email`. Links last 30 days and work once. Only a SHA-256 of the token is stored, as the member's Unity extended values `ReachPrivacyToken` and `ReachPrivacyExpires`.
 - With no active policy no email is sent, and the panellist is told.
-- Anyone who signs in without having accepted is shown the active policy in place of the page they asked for, and gets that page once they press **I accept**. The method recorded is `reach`. With no active policy they are not asked.
+- Anyone who signs in without having accepted, In Training included, is shown the active policy in place of the page they asked for, and gets that page once they press **I accept**. The method recorded is `reach`. With no active policy they are not asked.
 
 ### Applying and recommending
 
@@ -188,7 +187,7 @@ A member found that way is changed only if their certification is None:
 | None | Ticked Telephone Responder and moved to Applied; nothing else changes |
 | any other stage | Nothing changes |
 
-The form is public and proves nothing, so it never changes a member's details, email address included: that would let the sender sign in as them. It gives away nothing about who is a member except that a name is in use. A new member is not **verified** (`Member::isVerified()`), and cannot use Link or Monitor until somebody ticks **Verified** on their record in WordPress. Reach itself does not look at it. No privacy email is sent; a panellist sends it from the responders page. Submissions are limited to 20 an hour per person signed in, or per IP address.
+The form is public and proves nothing, so it never changes a member's details, email address included: that would let the sender sign in as them. It gives away nothing about who is a member except that a name is in use. A new member is not **verified** (`Member::isVerified()`), and cannot use Link or Monitor until somebody ticks **Verified** on their record in WordPress. Reach itself does not look at it. No privacy email is sent: they are asked to accept when they sign in, which they can do once they are In Training. Submissions are limited to 20 an hour per person signed in, or per IP address.
 
 Needs Unity, TSML for Unity and Scrutiny at the versions that settle panellist status and name who made a change.
 
@@ -203,7 +202,7 @@ A telephone responder whose certification is **In Training**, and who is not let
 
 The numbers are from the ranges Ofcom keeps for drama (07700 900xxx and 0117 496 0xxx), so they ring nobody, and the ids start at 990000001, far above any post id. Nothing in training is audited: nobody's personal data is shown.
 
-How it is kept apart: `CurrentSession::get()` and `member()` still refuse a trainee, so every endpoint that serves real data goes on refusing them without knowing training exists. A trainee has `CurrentSession::training()` instead, which only the search, call-attempt, responders and training-rota endpoints accept, and those serve them from `TrainingMode`. Trusted's sign-up routes are not among them, so a trainee cannot reach the real rota. The rule for who trains is `OutreachEligibility::trains()`, asked again on every request, so moving somebody to Certified gives them the real thing at their next click.
+How it is kept apart: `CurrentSession::get()` and `member()` still refuse a trainee, so every endpoint that serves real data goes on refusing them without knowing training exists. A trainee has `CurrentSession::training()` instead, which only the search, call-attempt, responders and training-rota endpoints accept, and those serve them from `TrainingMode`. The one exception is `privacy-acceptance/signed-in`, which records a trainee's acceptance of the privacy policy on their own record. Trusted's sign-up routes are not among them, so a trainee cannot reach the real rota. The rule for who trains is `OutreachEligibility::trains()`, asked again on every request, so moving somebody to Certified gives them the real thing at their next click.
 
 ## Call attempts and responsiveness signal
 
