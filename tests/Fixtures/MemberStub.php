@@ -61,6 +61,7 @@ final class MemberStub extends UnityMemberStub
         bool $telephonePanellist = false,
         int $assignedPanellist = 0,
         bool $gdprAccepted = true,
+        string $gdprAcceptanceVersion = '',
         bool $hasTransport = false,
         array $availability = [],
     ) {
@@ -82,6 +83,7 @@ final class MemberStub extends UnityMemberStub
             area: $area,
             accepts: $accepts,
             gdprAccepted: $gdprAccepted,
+            gdprAcceptanceVersion: $gdprAcceptanceVersion,
             hasTransport: $hasTransport,
             availability: $availability,
         );

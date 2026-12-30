@@ -43,7 +43,7 @@ beforeEach(function () {
         mobileNumber: '07700 900012',
         gdprAccepted: false
     );
-    $this->mary = new MemberStub('mary@example.com', id: 10, anonymousName: 'Mary');
+    $this->mary = new MemberStub('mary@example.com', id: 10, anonymousName: 'Mary', gdprAcceptanceVersion: '3');
     $this->stan = new MemberStub('stan@example.com', id: 20, anonymousName: 'Stan', gdprAccepted: false);
     $this->members = new StoringMemberRepository([$this->anna, $this->mary, $this->stan]);
     $this->policies = new FakePrivacyPolicyRepository(FakePrivacyPolicyRepository::policy(
@@ -173,12 +173,12 @@ test('accepting records what was accepted, when and how', function () {
     $result = ($this->accept)(($this->emailAnna)());
 
     $anna = $this->members->findById(12);
-    expect($result->get_data())->toBe(['accepted' => true])
+    expect($result->get_data())->toBe(['accepted' => true, 'emailed' => true])
         ->and($anna->isGdprAccepted())->toBeTrue()
         ->and($anna->getGdprAcceptedAt())->toMatch('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/')
         ->and($anna->getGdprAcceptedAt() >= $before)->toBeTrue()
         ->and($anna->getGdprAcceptanceVersion())->toBe('3')
-        ->and($anna->getGdprAcceptanceMethod())->toBe('email')
+        ->and($anna->getGdprAcceptanceMethod())->toBe('reach-web')
         ->and($anna->getGdprAcceptanceStatement())->toBe($this->policies->active->getPolicy())
         ->and($this->audit->entries)->toBe([[
             'action'     => 'update',
@@ -186,7 +186,40 @@ test('accepting records what was accepted, when and how', function () {
             'entityId'   => 12,
             'fieldName'  => 'gdpr-accepted',
             'detail'     => 'caller:Anna#12;result:Accepted privacy policy version 3 from an emailed link',
+        ], [
+            'action'     => 'message',
+            'entityType' => 'member',
+            'entityId'   => 12,
+            'fieldName'  => 'personal-email',
+            'detail'     => 'caller:Anna#12;result:Copy of the accepted privacy policy emailed',
         ]]);
+});
+
+test('they are emailed a copy of what they accepted', function () {
+    ($this->accept)(($this->emailAnna)());
+
+    $mail = end(WpState::$mail);
+    expect(WpState::$mail)->toHaveCount(2)
+        ->and($mail['to'])->toBe('anna@example.com')
+        ->and($mail['subject'])->toContain('Your copy of the privacy policy you accepted')
+        ->and($mail['message'])->toContain(
+            'Hello Anna,',
+            '- Email address: anna@example.com',
+            '- Accepted: ' . $this->members->findById(12)->getGdprAcceptedAt() . ' UTC',
+            '- How: reach-web',
+            '- Policy version: 3',
+            "Your data\n\nWe keep it safe & sound."
+        )
+        ->and($mail['message'])->not->toContain('token=');
+});
+
+test('they have accepted even if the copy cannot be sent', function () {
+    $token = ($this->emailAnna)();
+    WpState::$mailResult = false;
+
+    expect(($this->accept)($token)->get_data())->toBe(['accepted' => true, 'emailed' => false])
+        ->and($this->members->findById(12)->isGdprAccepted())->toBeTrue()
+        ->and($this->audit->entries)->toHaveCount(1);
 });
 
 test('a link works once', function () {
@@ -197,7 +230,7 @@ test('a link works once', function () {
 
     expect($again)->toBeInstanceOf(WP_Error::class)
         ->and($again->get_error_code())->toBe('reach_invalid_privacy_link')
-        ->and($this->audit->entries)->toHaveCount(1);
+        ->and($this->audit->entries)->toHaveCount(2);
 });
 
 test('a policy that changed under them is not recorded as accepted', function (callable $change) {
@@ -226,6 +259,7 @@ test('a failed save leaves the link working and is not audited', function () {
 
     expect(($this->accept)($token))->toBeInstanceOf(WP_Error::class)
         ->and($this->invitations->memberFor($token))->not->toBeNull()
+        ->and(WpState::$mail)->toHaveCount(1, 'no copy of something not recorded')
         ->and($this->audit->entries)->toBe([]);
 });
 
@@ -248,24 +282,52 @@ test('only somebody who has not accepted is asked, and only if there is a policy
     expect($this->invitations->awaiting($this->stan))->toBeNull();
 });
 
+test('somebody who accepted another version is asked again', function (string $accepted, string $active, bool $asked) {
+    $this->policies->active = FakePrivacyPolicyRepository::policy('<p>Words.</p>', $active);
+    $member = new MemberStub('mary@example.com', gdprAcceptanceVersion: $accepted);
+
+    expect($this->invitations->awaiting($member) !== null)->toBe($asked);
+})->with([
+    'the same'           => ['1.0.0', '1.0.0', false],
+    'stray spaces'       => ['1.0.0', ' 1.0.0 ', false],
+    'newer'              => ['1.0.0', '1.1.0', true],
+    'newer, as a number' => ['1.9', '1.10', true],
+    'not a number'       => ['May 2026', 'June 2026', true],
+    'none recorded'      => ['', '1.0.0', true],
+]);
+
+test('accepting a new version replaces the old one', function () {
+    $this->policies->active = FakePrivacyPolicyRepository::policy('<p>New words.</p>', '4');
+
+    $result = $this->controller->acceptSignedIn(($this->signedInAs)('mary@example.com'));
+
+    $mary = $this->members->findById(10);
+    expect($result->get_data())->toBe(['accepted' => true, 'emailed' => true])
+        ->and($mary->getGdprAcceptanceVersion())->toBe('4')
+        ->and($mary->getGdprAcceptanceStatement())->toBe('<p>New words.</p>')
+        ->and($this->invitations->awaiting($mary))->toBeNull()
+        ->and(end(WpState::$mail)['message'])->toContain('- Policy version: 4', 'New words.');
+});
+
 test('accepting when signed in is recorded as that', function () {
     $request = ($this->asStan)();
 
     expect($this->controller->requireSession($request))->toBeTrue()
-        ->and($this->controller->acceptSignedIn($request)->get_data())->toBe(['accepted' => true]);
+        ->and($this->controller->acceptSignedIn($request)->get_data())->toBe(['accepted' => true, 'emailed' => true]);
 
     $stan = $this->members->findById(20);
     expect($stan->isGdprAccepted())->toBeTrue()
-        ->and($stan->getGdprAcceptanceMethod())->toBe('reach')
+        ->and($stan->getGdprAcceptanceMethod())->toBe('reach-web')
         ->and($stan->getGdprAcceptanceVersion())->toBe('3')
         ->and($stan->getGdprAcceptanceStatement())->toBe($this->policies->active->getPolicy())
-        ->and($this->audit->entries)->toHaveCount(1)
+        ->and($this->audit->entries)->toHaveCount(2)
         ->and($this->audit->entries[0]['detail'])
         ->toBe('caller:Stan#20;result:Accepted privacy policy version 3 when signing in');
 
     // Again, from another tab.
-    expect(($this->newController)()->acceptSignedIn($request)->get_data())->toBe(['accepted' => true])
-        ->and($this->audit->entries)->toHaveCount(1);
+    expect(($this->newController)()->acceptSignedIn($request)->get_data())->toBe(['accepted' => true, 'emailed' => false])
+        ->and(WpState::$mail)->toHaveCount(1)
+        ->and($this->audit->entries)->toHaveCount(2);
 });
 
 test('somebody signed in to train can accept too, on their own record', function () {
@@ -281,11 +343,11 @@ test('somebody signed in to train can accept too, on their own record', function
     $request = ($this->signedInAs)('anna@example.com');
 
     expect($this->controller->requireSession($request))->toBeTrue()
-        ->and($this->controller->acceptSignedIn($request)->get_data())->toBe(['accepted' => true]);
+        ->and($this->controller->acceptSignedIn($request)->get_data())->toBe(['accepted' => true, 'emailed' => true]);
 
     $anna = $this->members->findById(12);
     expect($anna->isGdprAccepted())->toBeTrue()
-        ->and($anna->getGdprAcceptanceMethod())->toBe('reach')
+        ->and($anna->getGdprAcceptanceMethod())->toBe('reach-web')
         ->and($anna->getResponderCertification())->toBe(ResponderCertification::InTraining)
         ->and($this->audit->entries[0]['detail'])
         ->toBe('caller:Anna#12;result:Accepted privacy policy version 3 when signing in');
@@ -308,7 +370,7 @@ test('accepting that way needs the session token', function () {
     expect($this->controller->requireSession(new WP_REST_Request([]))->get_error_data()['status'])->toBe(403);
 });
 
-test('somebody signed in is shown the policy, with a way out', function () {
+test('somebody signed in is shown the policy, with a way out', function (bool $isNewVersion) {
     defined('REACH_PLUGIN_URL') || define('REACH_PLUGIN_URL', 'https://example.test/wp-content/plugins/reach/');
     defined('REACH_VERSION') || define('REACH_VERSION', '0.0.0-test');
     $session = $this->sessionFor('stan@example.com');
@@ -329,9 +391,10 @@ test('somebody signed in is shown the policy, with a way out', function () {
         'Sign out',
         'stan@example.com',
         'signed-in"',
-        'sessionToken: "the-token"'
-    );
-});
+        'sessionToken: "the-token"',
+        'We will email you a copy.'
+    )->and(str_contains($html, 'has changed since you accepted it'))->toBe($isNewVersion);
+})->with(['the first time' => [false], 'a new version' => [true]]);
 
 // ── The page ──────────────────────────────────────────────────────────
 
