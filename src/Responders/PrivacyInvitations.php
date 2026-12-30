@@ -34,9 +34,8 @@ final class PrivacyInvitations
     public const TOKEN_KEY = 'ReachPrivacyToken';
     public const EXPIRES_KEY = 'ReachPrivacyExpires';
 
-    /** How acceptance was given, as recorded on the member. */
-    public const METHOD = 'email';
-    public const METHOD_SIGNED_IN = 'reach';
+    /** How acceptance was given, as recorded on the member. Register's is "register-app". */
+    public const METHOD = 'reach-web';
 
     private const LIFETIME = 30 * 24 * 60 * 60;
 
@@ -58,11 +57,23 @@ final class PrivacyInvitations
 
     /**
      * The policy to ask $member to accept now that they are signed in; null
-     * when they have accepted one, or there is none.
+     * when they have accepted this version of it, or there is none.
+     *
+     * Any other version counts as out of date. Versions are free text ("1.0",
+     * "2026-05"), so there is no telling which of two is the newer, and the
+     * active one is the one in force.
      */
     public function awaiting(?Member $member): ?PrivacyPolicy
     {
-        return $member !== null && !$member->isGdprAccepted() ? $this->policy() : null;
+        $policy = $member !== null ? $this->policy() : null;
+        if ($policy === null) {
+            return null;
+        }
+
+        $isCurrent = $member->isGdprAccepted()
+            && trim($member->getGdprAcceptanceVersion()) === trim($policy->getVersion());
+
+        return $isCurrent ? null : $policy;
     }
 
     /** Email $member the policy, saying that $sender has added them. */
@@ -106,16 +117,17 @@ final class PrivacyInvitations
     /**
      * Record that $member accepted $policy, keeping the wording they saw.
      *
+     * @param string $acceptedAt When, as Y-m-d H:i:s in UTC.
      * @return bool False when it could not be saved; the link still works.
      */
-    public function accept(Member $member, PrivacyPolicy $policy, string $method = self::METHOD): bool
+    public function accept(Member $member, PrivacyPolicy $policy, string $acceptedAt): bool
     {
         $saved = $this->members->update($this->revisor->revise(
             $member,
             gdprAccepted: true,
-            gdprAcceptedAt: gmdate('Y-m-d H:i:s'),
+            gdprAcceptedAt: $acceptedAt,
             gdprAcceptanceVersion: $policy->getVersion(),
-            gdprAcceptanceMethod: $method,
+            gdprAcceptanceMethod: self::METHOD,
             gdprAcceptanceStatement: $policy->getPolicy(),
         ));
 
@@ -124,6 +136,17 @@ final class PrivacyInvitations
         }
 
         return $saved;
+    }
+
+    /**
+     * Email $member a copy of what they accepted, for them to keep.
+     *
+     * @return bool False when it could not be sent; the acceptance stands.
+     */
+    public function sendCopy(Member $member, PrivacyPolicy $policy, string $acceptedAt): bool
+    {
+        return $member->getPersonalEmail() !== ''
+            && $this->mailer->sendCopy($member, $policy, $acceptedAt, self::METHOD);
     }
 
     /**

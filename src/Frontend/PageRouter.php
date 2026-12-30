@@ -174,10 +174,13 @@ final class PageRouter
         nocache_headers();
         self::sendNoStore();
 
-        // The policy somebody signed in has yet to accept, if there is one.
-        // Signing in to train counts: it is a trainee's only chance to accept,
-        // and they cannot be certified until they have.
-        $policy = $this->invitations->awaiting($this->session->member() ?? $this->session->trainee());
+        // The policy somebody signed in has yet to accept, if there is one: they
+        // have accepted none, or another version. Signing in to train counts: it
+        // is a trainee's only chance to accept, and they cannot be certified
+        // until they have.
+        $member = $this->session->member() ?? $this->session->trainee();
+        $policy = $this->invitations->awaiting($member);
+        $isNewVersion = $member?->isGdprAccepted() ?? false;
         $isTraining = $this->session->isTraining();
         $template = self::templateFor($page, $this->session->isAuthenticated(), $policy !== null, $isTraining);
 
@@ -248,8 +251,8 @@ final class PageRouter
      * where they meant to go without us threading a `?return_to` through
      * the OAuth flow.
      *
-     * Somebody signed in who has yet to accept the privacy policy is asked to
-     * in the same way, in place, before any gated page.
+     * Somebody signed in who has yet to accept the current privacy policy is asked
+     * to in the same way, in place, before any gated page.
      *
      * Somebody signed in to train is asked too, and then gets the training
      * pages, and the menu in place of any other gated page.

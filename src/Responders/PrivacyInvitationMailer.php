@@ -18,7 +18,8 @@ use function wp_mail;
 use function wp_strip_all_tags;
 
 /**
- * Emails a responder the privacy policy, with their link to accept it.
+ * Emails a responder the privacy policy: with their link to accept it, and
+ * again as a copy to keep once they have.
  *
  * Plain text, like Reach's other emails. The policy is written in WordPress's
  * editor, so its markup is turned into line breaks here; the page the link
@@ -33,9 +34,7 @@ final class PrivacyInvitationMailer
         PrivacyPolicy $policy,
         string $token,
     ): bool {
-        $siteName = (string) get_bloginfo('name');
-        $siteName = $siteName !== '' ? $siteName : 'Reach';
-
+        $siteName = self::siteName();
         $link = add_query_arg('token', $token, home_url('/reach/privacy'));
 
         $lines = [
@@ -66,19 +65,65 @@ final class PrivacyInvitationMailer
             'If you were not expecting this, do not use the link. Contact us through',
             home_url('/') . ' and we will remove your details.',
             '',
+            ...self::policyLines($policy),
+        ];
+
+        return self::mail($member, sprintf('[%s] Please read and accept our privacy policy', $siteName), $lines);
+    }
+
+    /**
+     * The same details as the copy Register sends when it is the one asking.
+     *
+     * @param string $acceptedAt Y-m-d H:i:s in UTC.
+     * @return bool Whether WordPress accepted the email for delivery.
+     */
+    public function sendCopy(Member $member, PrivacyPolicy $policy, string $acceptedAt, string $method): bool
+    {
+        return self::mail($member, sprintf('[%s] Your copy of the privacy policy you accepted', self::siteName()), [
+            sprintf('Hello %s,', $member->getAnonymousName()),
+            '',
+            'Thank you for accepting our privacy policy. This is a copy for you to keep.',
+            '',
+            '- Name: ' . $member->getAnonymousName(),
+            '- Email address: ' . $member->getPersonalEmail(),
+            '- Accepted: ' . $acceptedAt . ' UTC',
+            '- How: ' . $method,
+            '- Policy version: ' . $policy->getVersion(),
+            '',
+            'If you did not do this, please contact us through ' . home_url('/'),
+            '',
+            ...self::policyLines($policy),
+        ]);
+    }
+
+    /** @param list<string> $lines */
+    private static function mail(Member $member, string $subject, array $lines): bool
+    {
+        return (bool) wp_mail(
+            $member->getPersonalEmail(),
+            $subject,
+            implode("\n", $lines),
+            ['Content-Type: text/plain; charset=UTF-8']
+        );
+    }
+
+    private static function siteName(): string
+    {
+        $siteName = (string) get_bloginfo('name');
+
+        return $siteName !== '' ? $siteName : 'Reach';
+    }
+
+    /** @return list<string> */
+    private static function policyLines(PrivacyPolicy $policy): array
+    {
+        return [
             '----------------------------------------',
             sprintf('Privacy policy, version %s', $policy->getVersion()),
             '----------------------------------------',
             '',
             self::plainText($policy->getPolicy()),
         ];
-
-        return (bool) wp_mail(
-            $member->getPersonalEmail(),
-            sprintf('[%s] Please read and accept our privacy policy', $siteName),
-            implode("\n", $lines),
-            ['Content-Type: text/plain; charset=UTF-8']
-        );
     }
 
     private static function plainText(string $html): string

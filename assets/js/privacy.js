@@ -39,16 +39,22 @@
             .then(function (r) {
                 return r.json().then(function (body) {
                     if (!r.ok) throw new Error(body.message || 'That did not work. Please try again.');
+                    return body;
                 });
             })
-            .then(function () {
+            .then(function (body) {
                 if (cfg.sessionToken) {
                     // The same address now gives them the page they came for.
                     window.location.reload();
                     return;
                 }
                 button.hidden = true;
-                setStatus('Thank you. We have recorded that you accept. You can close this page.', 'success');
+                setStatus(
+                    'Thank you. We have recorded that you accept'
+                        + (body.emailed ? ' and emailed you a copy' : '')
+                        + '. You can close this page.',
+                    'success'
+                );
             })
             .catch(function (error) {
                 button.disabled = false;

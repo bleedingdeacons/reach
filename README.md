@@ -165,9 +165,11 @@ A member whose certification is **Suspended** cannot sign in, whatever else they
 - A responder a panellist adds starts with certification None, assigned to that panellist. The email address and anonymous name must not already be in use, and intergroup addresses are refused, as in WordPress (Reach applies Amber's `amber_intergroup_email_domains` filter).
 - A panellist can set a responder to In Training, Pending, Certified or Suspended. None and Applied are where people start and cannot be chosen, and somebody Certified cannot go back to In Training. WordPress still offers every stage to anyone allowed to edit them there.
 - Nobody can be moved to Certified until they have accepted the privacy policy. Anyone already certified is unaffected.
-- The active privacy policy is emailed, once, to a responder a panellist adds, with a personal link. Opening the link changes nothing, because mail scanners open links; pressing **I accept** records the date, version, exact wording and the method `email`. Links last 30 days and work once. Only a SHA-256 of the token is stored, as the member's Unity extended values `ReachPrivacyToken` and `ReachPrivacyExpires`.
+- The active privacy policy is emailed, once, to a responder a panellist adds, with a personal link. Opening the link changes nothing, because mail scanners open links; pressing **I accept** records the date, version, exact wording and the method `reach-web`. Links last 30 days and work once. Only a SHA-256 of the token is stored, as the member's Unity extended values `ReachPrivacyToken` and `ReachPrivacyExpires`.
 - With no active policy no email is sent, and the panellist is told.
-- Anyone who signs in without having accepted, In Training included, is shown the active policy in place of the page they asked for, and gets that page once they press **I accept**. The method recorded is `reach`. With no active policy they are not asked.
+- Anyone who signs in without having accepted the active version, In Training included, is shown it in place of the page they asked for, and gets that page once they press **I accept**. With no active policy they are not asked.
+- Somebody who accepted another version is asked again, at sign-in or at their next page if they are already signed in. Versions are free text, so any difference counts, not just a higher number. Editing the wording without changing the version asks nobody. An older acceptance is still enough to be certified.
+- Whichever way they accept, they are emailed a copy: when, how, the version and the wording. If it cannot be sent the acceptance still stands.
 
 ### Applying and recommending
 
@@ -282,7 +284,7 @@ caller:Alice K.#42
 caller:Alice K.#42;result:Spoke
 ```
 
-The responder pages use the same shape: a `view` for each number listed, a `call` when a number is tapped, `create`, `update` and `message` for a responder added, a certification changed (`…;result:Pending to Certified`) and a policy emailed, and an `update` by the responder when they accept. A recommendation is a `create` or an `update` by whoever sent it (`…;result:Recommended`), and an application is one by `caller:unknown`, as nothing has proved who sent it. Scrutiny's own tracker logs the new member and each changed field as well, so those appear twice: once with who did it, once with what the field became.
+The responder pages use the same shape: a `view` for each number listed, a `call` when a number is tapped, `create`, `update` and `message` for a responder added, a certification changed (`…;result:Pending to Certified`) and a policy emailed, and an `update` by the responder when they accept, with a `message` for the copy they are sent. A recommendation is a `create` or an `update` by whoever sent it (`…;result:Recommended`), and an application is one by `caller:unknown`, as nothing has proved who sent it. Scrutiny's own tracker logs the new member and each changed field as well, so those appear twice: once with who did it, once with what the field became.
 
 Scrutiny's audit admin parses this shape and renders the name as a link to the viewer/caller's member edit page. The raw email is never written to the audit row.
 
