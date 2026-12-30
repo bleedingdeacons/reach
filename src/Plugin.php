@@ -14,9 +14,9 @@ use Reach\Admin\HelpPage;
 use Reach\Admin\MemberSearchPage;
 use Reach\Admin\SettingsPage;
 use Unity\Auth\Interfaces\PasswordCredentialRepository;
-use Reach\Core\MailSender;
 use Reach\Core\ReachServiceProvider;
 use Reach\Core\Schema;
+use Reach\Core\SendmailTransport;
 use Reach\Frontend\PageRouter;
 use Reach\Rest\ApplicationController;
 use Reach\Rest\CallAttemptController;
@@ -105,7 +105,7 @@ class Plugin
 
         self::$initialized = true;
 
-        self::$container->get(MailSender::class)->register();
+        self::$container->get(SendmailTransport::class)->register();
 
         // REST controllers.
         self::$container->get(OAuthController::class)->register();
