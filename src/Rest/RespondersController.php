@@ -63,6 +63,17 @@ final class RespondersController
 {
     public const REST_NAMESPACE = 'reach/v1';
 
+    /**
+     * What a panellist may choose. None and Applied are where people start,
+     * not something to put them back to.
+     */
+    public const CERTIFICATIONS = [
+        ResponderCertification::InTraining,
+        ResponderCertification::Pending,
+        ResponderCertification::Certified,
+        ResponderCertification::Suspended,
+    ];
+
     private const HOUR = 60 * 60;
 
     /** A tap on the rota, where a mobile is used before a landline. */
@@ -445,12 +456,20 @@ final class RespondersController
 
         $from = $member->getResponderCertification();
         $to   = ResponderCertification::tryFrom((string) $request->get_param('certification'));
-        if ($to === null) {
+        if (!in_array($to, self::CERTIFICATIONS, true)) {
             return new WP_Error('reach_invalid_certification', 'Choose a certification level.', ['status' => 400]);
         }
 
         if ($to === $from) {
             return rest_ensure_response(['certification' => $from->value]);
+        }
+
+        if ($from->isCertified() && $to === ResponderCertification::InTraining) {
+            return new WP_Error(
+                'reach_already_certified',
+                'Somebody who is certified cannot go back to In Training.',
+                ['status' => 409],
+            );
         }
 
         if ($to->isCertified() && !$member->isGdprAccepted()) {

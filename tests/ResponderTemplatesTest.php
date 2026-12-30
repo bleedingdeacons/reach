@@ -48,6 +48,12 @@ test('only a panellist is offered the buttons to add and certify', function () {
         ->not->toContain('id="reach-certify"');
 });
 
+test('a panellist is offered the four levels they may set, and no others', function () {
+    preg_match_all('~name="certification" value="([^"]*)"~', renderResponderPage('responders', true), $levels);
+
+    expect($levels[1])->toBe(['In Training', 'Pending', 'Certified', 'Suspended']);
+});
+
 test('only a panellist gets the form to add a responder', function () {
     expect(renderResponderPage('new-responder', true))->toContain('id="reach-new-form"')
         ->and(renderResponderPage('new-responder', false))

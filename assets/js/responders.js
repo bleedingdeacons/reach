@@ -16,6 +16,7 @@
     var filterEl = document.getElementById('reach-responders-filter');
     if (!listEl || !statusEl || !filterEl) return;
 
+    var IN_TRAINING = 'In Training';
     var CERTIFIED = 'Certified';
     var SUSPENDED = 'Suspended';
     var responders = [];
@@ -69,6 +70,10 @@
         return button;
     }
 
+    function certificationLabel(responder) {
+        return responder.certification === 'None' ? 'Not certified' : responder.certification;
+    }
+
     function nameElement(responder) {
         if (!responder.number) {
             return element('span', 'reach-responder__name', responder.name);
@@ -93,7 +98,7 @@
         badges.appendChild(element(
             'span',
             'reach-result__badge' + (responder.certification === CERTIFIED ? ' reach-result__badge--good' : ''),
-            responder.certification === 'None' ? 'Not certified' : responder.certification
+            certificationLabel(responder)
         ));
         if (!responder.number) {
             badges.appendChild(element('span', 'reach-result__badge', 'No number'));
@@ -191,11 +196,11 @@
         return checked ? checked.value : '';
     }
 
-    /** The server decides this too, in OutreachEligibility. */
+    /** Even if only to practise. The server decides this too, in OutreachEligibility. */
     function canSignIn(responder, level) {
         if (level === SUSPENDED) return false;
 
-        return level === CERTIFIED || responder.twelfth_stepper || responder.is_panellist;
+        return level === CERTIFIED || level === IN_TRAINING || responder.twelfth_stepper || responder.is_panellist;
     }
 
     /** What this change would cause; '' when nothing would. */
@@ -212,14 +217,17 @@
     }
 
     function openDialog(responder) {
-        var blocked = !responder.privacy_accepted && responder.certification !== CERTIFIED;
+        var isCertified = responder.certification === CERTIFIED;
+        var blocked = !responder.privacy_accepted && !isCertified;
 
         editing = responder;
-        document.getElementById('reach-certify-name').textContent = responder.name;
+        // Nothing is ticked for somebody not started, or only Applied, so say it.
+        document.getElementById('reach-certify-name').textContent = responder.name + ' (now: ' + certificationLabel(responder) + ')';
         document.getElementById('reach-certify-blocked').hidden = !blocked;
+        document.getElementById('reach-certify-no-return').hidden = !isCertified;
         Array.prototype.forEach.call(options(), function (option) {
             option.checked = option.value === responder.certification;
-            option.disabled = blocked && option.value === CERTIFIED;
+            option.disabled = (blocked && option.value === CERTIFIED) || (isCertified && option.value === IN_TRAINING);
         });
         setStatus(dialogStatus, '');
         updateWarning();
@@ -235,7 +243,11 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             var level = chosen();
-            if (!level || level === editing.certification) {
+            if (!level) {
+                setStatus(dialogStatus, 'Choose a certification level.', 'error');
+                return;
+            }
+            if (level === editing.certification) {
                 dialog.close();
                 return;
             }
@@ -249,7 +261,7 @@
                     editing.certification = body.certification;
                     dialog.close();
                     render();
-                    setStatus(statusEl, editing.name + ' is now ' + (level === 'None' ? 'not certified' : level) + '.', 'success');
+                    setStatus(statusEl, editing.name + ' is now ' + level + '.', 'success');
                 })
                 .catch(function (error) { setStatus(dialogStatus, error.message, 'error'); })
                 .then(function () {

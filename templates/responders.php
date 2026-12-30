@@ -6,7 +6,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-use Unity\Members\ResponderCertification;
+use Reach\Rest\RespondersController;
 
 /**
  * Reach "Responders" page: every telephone responder, as links to ring them.
@@ -73,7 +73,7 @@ $signInUrl     = esc_url_raw(home_url('/reach/signin'));
                 <p class="reach-dialog__lead" id="reach-certify-name"></p>
                 <fieldset class="reach-fieldset">
                     <legend class="reach-label">Certification</legend>
-                    <?php foreach (ResponderCertification::cases() as $level) : ?>
+                    <?php foreach (RespondersController::CERTIFICATIONS as $level) : ?>
                         <label class="reach-check">
                             <input type="radio" name="certification" value="<?php echo esc_attr($level->value); ?>">
                             <?php echo esc_html($level->label()); ?>
@@ -81,6 +81,7 @@ $signInUrl     = esc_url_raw(home_url('/reach/signin'));
                     <?php endforeach; ?>
                 </fieldset>
                 <p class="reach-hint" id="reach-certify-blocked" hidden>They cannot be certified until they have accepted the privacy policy.</p>
+                <p class="reach-hint" id="reach-certify-no-return" hidden>Somebody who is certified cannot go back to In Training.</p>
                 <div class="reach-notice" id="reach-certify-warning" role="alert" hidden>
                     <p class="reach-notice__title">Before you save</p>
                     <p class="reach-notice__body" id="reach-certify-warning-text"></p>
