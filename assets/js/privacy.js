@@ -37,7 +37,8 @@
             body: JSON.stringify(details)
         })
             .then(function (r) {
-                return r.json().then(function (body) {
+                // A server that fell over answers with a web page, not JSON.
+                return r.json().catch(function () { return {}; }).then(function (body) {
                     if (!r.ok) throw new Error(body.message || 'That did not work. Please try again.');
                     return body;
                 });

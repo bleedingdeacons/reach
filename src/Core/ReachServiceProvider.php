@@ -212,6 +212,7 @@ final class ReachServiceProvider
         ));
 
         $container->register(RateLimiter::class, fn() => new RateLimiter());
+        $container->register(MailSender::class, fn() => new MailSender());
         $container->register(PasswordAuthController::class, fn(ContainerInterface $c) => new PasswordAuthController(
             $c->get(PasswordAuthenticator::class),
             $c->get(SessionCookie::class),
